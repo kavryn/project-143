@@ -75,7 +75,8 @@ const start: Settings = {
   furniture: true,
   walls: true,
   roof: initial === "exterior" || initial === "walk",
-  section: false,
+  // The 3D model opens with walls cut at 1.2 m, to look into the rooms.
+  section: true,
   time: 14,
   level: false,
   pan: false,
@@ -116,8 +117,9 @@ function App() {
     [menu, show] = useState(false),
     [fs, setFs] = useState(false),
     [fail, setFail] = useState(false),
-    [inner, setInner] = useState(false),
-    [sizes, setSizes] = useState(false);
+    // The plan opens with inside dimensions and furniture sizes.
+    [inner, setInner] = useState(true),
+    [sizes, setSizes] = useState(true);
   const element = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     svg = useRef<SVGSVGElement>(null),
@@ -196,7 +198,12 @@ function App() {
       document.removeEventListener("keydown", esc);
     };
   }, []);
-  useEffect(() => view.current?.update(s), [s]);
+  // The 3D model has no time of day control, so it keeps the default
+  // afternoon light whatever time the exterior or walk was left at.
+  useEffect(
+    () => view.current?.update(s.mode === "model" ? { ...s, time: start.time } : s),
+    [s],
+  );
   useEffect(() => {
     if (window.location.hash !== "#" + s.mode)
       history.replaceState(null, "", "#" + s.mode);
@@ -493,15 +500,19 @@ function App() {
                     on={s.walls}
                     action={() => patch({ walls: !s.walls })}
                   />
-                  <Toggle
-                    text="Стеля"
-                    object="стелю"
-                    icon={PanelTop}
-                    on={s.roof}
-                    action={() =>
-                      patch({ roof: !s.roof, level: false, section: false })
-                    }
-                  />
+                  {outside && (
+                    <Toggle
+                      text="Стеля"
+                      object="стелю"
+                      icon={PanelTop}
+                      on={s.roof}
+                      action={() =>
+                        // The section belongs to the 3D model, so the exterior
+                        // roof leaves it as it is.
+                        patch({ roof: !s.roof, level: false })
+                      }
+                    />
+                  )}
                   {model && (
                     <Toggle
                       text="Зріз"
@@ -536,29 +547,7 @@ function App() {
                 />
               )}
             </div>
-            {!plan ? (
-              <label className="time">
-                {timeIcon}
-                <input
-                  type="range"
-                  min="5"
-                  max="22"
-                  step=".25"
-                  value={s.time}
-                  aria-label="Час доби"
-                  aria-valuetext={ts(s.time)}
-                  style={
-                    {
-                      "--value": ((s.time - 5) * 100) / 17 + "%",
-                    } as React.CSSProperties
-                  }
-                  onInput={(e) =>
-                    patch({ time: Number(e.currentTarget.value) })
-                  }
-                />
-                <time>{ts(s.time)}</time>
-              </label>
-            ) : (
+            {plan ? (
               <div className="units" role="group" aria-label="Розміри в метрах">
                 <span>Розміри, м</span>
                 <div className="segments">
@@ -580,6 +569,30 @@ function App() {
                   ))}
                 </div>
               </div>
+            ) : (
+              !model && (
+                <label className="time">
+                  {timeIcon}
+                  <input
+                    type="range"
+                    min="5"
+                    max="22"
+                    step=".25"
+                    value={s.time}
+                    aria-label="Час доби"
+                    aria-valuetext={ts(s.time)}
+                    style={
+                      {
+                        "--value": ((s.time - 5) * 100) / 17 + "%",
+                      } as React.CSSProperties
+                    }
+                    onInput={(e) =>
+                      patch({ time: Number(e.currentTarget.value) })
+                    }
+                  />
+                  <time>{ts(s.time)}</time>
+                </label>
+              )
             )}
           </div>
           <div className="hint">

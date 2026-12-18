@@ -118,17 +118,17 @@ function Symbol({ f }: { f: Item }) {
 // oblique ticks at the piece's edges and the figure beside it. Width runs along
 // the front edge and depth along the right side, both just inside the outline
 // so they stay clear of walls and neighbouring pieces. A piece too thin for
-// that, like the mirror, gets its width only, on a line in front of it. Plants
-// and the TV over the chest of drawers have none.
-const unsized = ["plant", "tv"];
+// that, like the mirror or the TV, gets its width only, on a line in front of
+// it. Plants have none.
+const unsized = ["plant"];
 const thin = 0.2;
 // Furniture standing on rugs, which would hide a rug's dimension lines.
 const standing = furniture.filter((f) => f.kind !== "rug").map(bounds);
-// Room name labels, as drawn below at their tallest, also hide a rug's figure.
+// Room name labels, as drawn below, also hide a rug's figure.
 const labels: Rect[] = rooms.map((r, i) => {
   const w = Math.max(1.3, r.name.length * 0.138 + 0.26),
     z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0);
-  return { x: r.x + r.w / 2 - w / 2, z: z - 0.5, w, d: 1 };
+  return { x: r.x + r.w / 2 - w / 2, z: z - 0.42, w, d: 0.78 };
 });
 const inside = (rs: Rect[], x: number, z: number) =>
   rs.some((r) => x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d);
@@ -169,14 +169,17 @@ function Size({ f }: { f: Item }) {
   // The figure sits on the inner side of the line. It turns half a revolution
   // when the line would leave it upside down on the turned drawing, and reads
   // from the bottom up when the line is vertical there.
-  // A rug's figure moves along its line, as little as it can, to the nearest
-  // spot clear of furniture and room labels. Other figures stay centred.
-  const shift = (length: number, v: number, angle: number) => {
-    if (!rug) return 0;
+  // A figure moves along its line, as little as it can, to the nearest spot
+  // clear of room labels and, for a rug, of the furniture on it.
+  const shift = (length: number, v: number, angle: number, half: number) => {
     for (let k = 0; k <= length / 2 - 0.3; k += 0.05)
       for (const t of [k, -k]) {
-        const [px, pz] = angle ? place(v, -t) : place(t, v);
-        if (!inside(standing, px, pz) && !inside(labels, px, pz)) return t;
+        // The whole figure, end to end, has to be clear.
+        const clear = [-half, 0, half].every((e) => {
+          const [px, pz] = angle ? place(v, -(t + e)) : place(t + e, v);
+          return !(rug && inside(standing, px, pz)) && !inside(labels, px, pz);
+        });
+        if (clear) return t;
       }
     return 0;
   };
@@ -215,7 +218,7 @@ function Size({ f }: { f: Item }) {
           fill="none"
         />
         <g
-          transform={`translate(${shift(length, along + side * gap, angle)} ${side * gap}) rotate(${flip ? 180 : 0})`}
+          transform={`translate(${shift(length, along + side * gap, angle, text.length * size * 0.31 + 0.02)} ${side * gap}) rotate(${flip ? 180 : 0})`}
         >
           <rect
             x={-text.length * size * 0.31 - 0.02}
@@ -242,7 +245,9 @@ function Size({ f }: { f: Item }) {
   return (
     <g transform={`translate(${x} ${z}) rotate(${-turn * 90})`}>
       {d < thin ? (
-        line(w, d / 2 + 0.1, 0, "w", 1)
+        // The figure goes between the line and the piece, away from whatever
+        // stands in front, like the chest of drawers under the TV.
+        line(w, d / 2 + 0.15, 0, "w", -1)
       ) : (
         <>
           {line(w, front * (d / 2 - inset), 0, "w", -front)}
@@ -464,10 +469,8 @@ export const Plan = forwardRef<
         })}
         {rooms.map((r, i) => {
           const x = r.x + r.w / 2,
-            z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0),
-            c = r.clear,
-            // The clear size adds a line, so the label moves up to stay centred.
-            lift = inner ? 0.14 : 0;
+            // Inside dimensions are on the chains, so the label holds no size.
+            z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0);
           return (
             <g
               key={i}
@@ -477,24 +480,19 @@ export const Plan = forwardRef<
             >
               <rect
                 x={-Math.max(0.65, r.name.length * 0.069 + 0.13)}
-                y={-0.324 - lift}
+                y="-.324"
                 width={Math.max(1.3, r.name.length * 0.138 + 0.26)}
-                height={0.713 + 2 * lift}
+                height=".713"
                 rx=".07"
                 fill="#fffefb"
                 opacity=".935"
               />
-              <text y={-0.04 - lift} fontWeight="600" fontSize=".232">
+              <text y="-.04" fontWeight="600" fontSize=".232">
                 {r.name}
               </text>
-              <text y={0.261 - lift} fontSize=".206">
+              <text y=".261" fontSize=".206">
                 {r.area.toFixed(1).replace(".", ",")} м²
               </text>
-              {inner && (
-                <text y={0.545 - lift} fontSize=".19" fill="#305e51">
-                  {metres(c.w)} × {metres(c.d)}
-                </text>
-              )}
             </g>
           );
         })}

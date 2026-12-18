@@ -99,7 +99,8 @@ function App() {
   const [s, set] = useState(start),
     [menu, show] = useState(false),
     [fs, setFs] = useState(false),
-    [fail, setFail] = useState(false);
+    [fail, setFail] = useState(false),
+    [inner, setInner] = useState(false);
   const element = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     svg = useRef<SVGSVGElement>(null),
@@ -271,7 +272,7 @@ function App() {
             style={{ display: plan ? "none" : "block" }}
             aria-label="Інтерактивна 3D-модель будинку"
           />
-          <Plan ref={svg} show={plan} furn={s.furniture} />
+          <Plan ref={svg} show={plan} furn={s.furniture} inner={inner} />
         </div>
         <section className="info">
           {!walk && (
@@ -485,7 +486,27 @@ function App() {
                 <time>{ts(s.time)}</time>
               </label>
             ) : (
-              <div className="units">Розміри в метрах</div>
+              <div className="units" role="group" aria-label="Розміри в метрах">
+                <span>Розміри, м</span>
+                <div className="segments">
+                  {(
+                    [
+                      [false, "Зовнішні", "Зовнішні габарити й розміри по осях стін"],
+                      [true, "Внутрішні", "Чисті розміри між стінами всередині"],
+                    ] as const
+                  ).map(([value, label, hint]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={inner === value}
+                      title={hint}
+                      onClick={() => setInner(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
           <div className="hint">

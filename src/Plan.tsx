@@ -7,6 +7,10 @@ import {
   steps,
   footprint,
   furniture,
+  clear,
+  outerHalf,
+  innerHalf,
+  joint,
   type Item,
 } from "./model";
 function Symbol({ f }: { f: Item }) {
@@ -142,13 +146,13 @@ function dim(
             stroke="#747c76"
             strokeWidth=".018"
           />
-          {i > 0 && (
+          {i > 0 && v - col[i - 1] > 0.3 && (
             <text
               x={(col[i - 1] + v) / 2}
               y="-.094"
               transform={upright((col[i - 1] + v) / 2, -0.094 - size * 0.36)}
             >
-              {(v - col[i - 1]).toFixed(2).replace(".", ",")}
+              {metres(v - col[i - 1])}
             </text>
           )}
         </g>
@@ -156,8 +160,35 @@ function dim(
     </g>
   );
 }
-export const Plan = forwardRef<SVGSVGElement, { show: boolean; furn: boolean }>(
-  ({ show, furn }, ref) => (
+// Rounds half up despite floating error, so a room label and its chain agree.
+const metres = (v: number) =>
+  (Math.round(v * 100 + 1e-6) / 100).toFixed(2).replace(".", ",");
+type Chain = [x: number, y: number, col: number[], vertical?: boolean, out?: boolean];
+// Outside dimensions follow outside edges and partition centre lines.
+const outerChains: Chain[] = [
+  [0, 10.47, [0, 4.27, 7.23, W]],
+  [0, 11.1, [0, W], false, true],
+  [-0.43, D, [0, D - joint, D], true],
+  [13.91, D, [0, D], true, true],
+  [0, -0.324, [0, 5.06]],
+  [0, -0.324, [7.39, 11.17, W]],
+];
+// Inside dimensions run between wall faces. Wall thicknesses stay unlabelled.
+const o = 2 * outerHalf,
+  p = innerHalf;
+const innerChains: Chain[] = [
+  [0, 10.47, [o, 4.27 - p, 4.27 + p, 7.23 - p, 7.23 + p, W - o]],
+  [0, 11.1, [o, W - o], false, true],
+  [-0.43, D, [o, D - joint - p, D - joint + p, D - o], true],
+  [13.91, D, [o, D - o], true, true],
+  [0, -0.324, [o, 5.06 - p]],
+  [0, -0.324, [7.39 + p, 11.17 - p, 11.17 + p, W - o]],
+];
+export const Plan = forwardRef<
+  SVGSVGElement,
+  { show: boolean; furn: boolean; inner: boolean }
+>(
+  ({ show, furn, inner }, ref) => (
     <svg
       ref={ref}
       style={{ display: show ? "block" : "none" }}
@@ -254,7 +285,10 @@ export const Plan = forwardRef<SVGSVGElement, { show: boolean; furn: boolean }>(
         })}
         {rooms.map((r, i) => {
           const x = r.x + r.w / 2,
-            z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0);
+            z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0),
+            c = clear(r),
+            // The clear size adds a line, so the label moves up to stay centred.
+            lift = inner ? 0.14 : 0;
           return (
             <g
               key={i}
@@ -264,28 +298,30 @@ export const Plan = forwardRef<SVGSVGElement, { show: boolean; furn: boolean }>(
             >
               <rect
                 x={-Math.max(0.65, r.name.length * 0.069 + 0.13)}
-                y="-.324"
+                y={-0.324 - lift}
                 width={Math.max(1.3, r.name.length * 0.138 + 0.26)}
-                height=".713"
+                height={0.713 + 2 * lift}
                 rx=".07"
                 fill="#fffefb"
                 opacity=".935"
               />
-              <text y="-.04" fontWeight="600" fontSize=".232">
+              <text y={-0.04 - lift} fontWeight="600" fontSize=".232">
                 {r.name}
               </text>
-              <text y=".261" fontSize=".206">
+              <text y={0.261 - lift} fontSize=".206">
                 {r.area.toFixed(1).replace(".", ",")} м²
               </text>
+              {inner && (
+                <text y={0.545 - lift} fontSize=".19" fill="#305e51">
+                  {metres(c.w)} × {metres(c.d)}
+                </text>
+              )}
             </g>
           );
         })}
-        {dim(0, 10.47, [0, 4.27, 7.23, 13.2])}
-        {dim(0, 11.1, [0, W], false, true)}
-        {dim(-0.43, D, [0, D - 3.98, D], true)}
-        {dim(13.91, D, [0, D], true, true)}
-        {dim(0, -0.324, [0, 5.06])}
-        {dim(0, -0.324, [7.39, 11.17, 13.2])}
+        {(inner ? innerChains : outerChains).map((c, i) => (
+          <g key={(inner ? "i" : "o") + i}>{dim(...c)}</g>
+        ))}
         <text
           x="6.13"
           y="-1.799"

@@ -17,7 +17,7 @@ For development, use Node 24 and run `npm install` and `npm run dev`. The reposi
 
 ## Survey interpretation
 
-The eight area labels sum to 109.4 m². This sum is the recorded area, independent of the floor mesh. The 13.20 m frontage, approximate 9.85 m depth, 2.55 m and 3.00 m ceiling heights and relative room arrangement inform the reconstruction. Dimension chains in the app use reconstructed partition centre lines and outside edges. They differ from individual clear dimensions on the photo. Verify wall positions, openings and structure on site before any building work.
+The eight area labels sum to 109.4 m². This sum is the recorded area, independent of the floor mesh. The 13.20 m frontage, approximate 9.85 m depth, 2.55 m and 3.00 m ceiling heights and relative room arrangement inform the reconstruction. The plan has two dimension modes. Outside (Зовнішні) uses reconstructed partition centre lines and outside edges. Inside (Внутрішні) gives clear spans between wall faces and a width × depth for each room, from 0.24 m outside walls and 0.13 m partitions. Both are reconstructions and can differ from individual clear dimensions on the photo. Room areas stay the recorded survey values in both modes. Verify wall positions, openings and structure on site before any building work.
 
 Room functions, furnishings, entry steps, planting, material choices and stepped flat roof form a contemporary design proposal. North is assigned to the top of the photograph. Lighting demonstrates a representative day, with no geolocation or date calibration.
 

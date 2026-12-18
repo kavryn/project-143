@@ -451,6 +451,28 @@ input::-moz-range-thumb {
 }
 .units {
   color: #616861;
+  display: flex;
+  align-items: center;
+}
+.segments {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 12px;
+  background: #eef0ed;
+}
+.segments button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.segments button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  box-shadow: 0 1px 3px #191e1817;
 }
 .exterior .summary {
   padding: 18px 20px;
@@ -785,6 +807,14 @@ p {
   }
 }
 @media (max-width: 440px) {
+  .units span {
+    display: none;
+  }
+  .segments button {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
   nav button {
     font-size: 12px;
     letter-spacing: -0.3px;

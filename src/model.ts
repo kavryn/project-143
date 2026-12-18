@@ -162,6 +162,25 @@ export function footprint(a: Wall, b: number, e: number): Rect {
     ? { x: a.p - a.t / 2, z: b, w: a.t, d: e - b }
     : { x: b, z: a.p - a.t / 2, w: e - b, d: a.t };
 }
+// Half thicknesses of outside walls and partitions.
+export const outerHalf = 0.12,
+  innerHalf = 0.065;
+// Room rectangles follow wall centre lines. This gives the clear space
+// between wall faces, as measured inside the room.
+export function clear(r: Rect): Rect {
+  const half = (c: number, edge: number) =>
+    Math.abs(c - edge) < 0.01 ? outerHalf : innerHalf;
+  const left = half(r.x, outerHalf),
+    top = half(r.z, outerHalf),
+    right = half(r.x + r.w, W - outerHalf),
+    bottom = half(r.z + r.d, D - outerHalf);
+  return {
+    x: r.x + left,
+    z: r.z + top,
+    w: r.w - left - right,
+    d: r.d - top - bottom,
+  };
+}
 export const solids = walls.flatMap((a) => {
   const result: Rect[] = [];
   let start = a.start;

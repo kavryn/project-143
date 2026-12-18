@@ -214,9 +214,25 @@ export const area = rooms.reduce((n, r) => n + r.area, 0).toFixed(1);
 // The kitchen stove is one rectangle: a low cooking range on the room side,
 // range metres deep, and a tall heating part against the wall.
 // face points from the stove into the room, where its fire door is.
-export type Stove = Rect & { h: number; face: number[]; range?: number };
+// glaze names the tile material, when it is not the default cream kachel.
+export type Stove = Rect & {
+  h: number;
+  face: number[];
+  range?: number;
+  glaze?: string;
+};
 export const stoves: Stove[] = [
-  { x: right(bedroom) - 0.85, z: 6.3, w: 0.85, d: 0.95, h: 2.05, face: [-1, 0] },
+  // The main bedroom stove is fired from the door side, not from the bed, and
+  // has dark terracotta glazed tiles.
+  {
+    x: right(bedroom) - 0.85,
+    z: 6.3,
+    w: 0.85,
+    d: 0.95,
+    h: 2.05,
+    face: [0, -1],
+    glaze: "terracotta",
+  },
   { x: right(study) - 0.7, z: study.z + 0.15, w: 0.7, d: 0.92, h: 2.05, face: [-1, 0] },
   { x: living.x, z: study.z + 0.15, w: 0.55, d: 0.73, h: 2.05, face: [1, 0] },
   {
@@ -300,17 +316,19 @@ export const furniture: Item[] = [
   // a full-length mirror on it. The bed heads the window wall and faces the TV
   // on the opposite wall. The stove takes that wall up to 7.25 m, so the bed
   // and TV share an axis past it, as near the outside wall as the bedside
-  // tables allow, over a 2.00 m chest of drawers.
+  // tables allow, over a 2.00 m chest of drawers. The bed and bedside tables
+  // stand out from the window wall, so the curtains hang behind the headboard.
+  // An armchair sits across the corner between the wardrobe and the window,
+  // clear of the wardrobe doors, facing the room.
   item("wardrobe", bedroom.x + 1.44, bedroom.z + 0.3, 2.88, 0.6, 0, 1),
   item("mirror", bedroom.x + 3.38, bedroom.z + 0.025, 0.8, 0.05),
   item("rug", 1.9, bedAxis, 2.6, 2.8),
-  item("bed", bedroom.x + 1.15, bedAxis, 1.86, 2.19, 1),
-  item("side", bedroom.x + 0.24, bedAxis - 1.245, 0.45, 0.42, 1),
-  item("side", bedroom.x + 0.24, bedAxis + 1.245, 0.45, 0.42, 1),
+  item("bed", bedroom.x + 1.38, bedAxis, 1.86, 2.19, 1),
+  item("side", bedroom.x + 0.47, bedAxis - 1.245, 0.45, 0.42, 1),
+  item("side", bedroom.x + 0.47, bedAxis + 1.245, 0.45, 0.42, 1),
+  item("chair", bedroom.x + 0.82, 5.72, 0.78, 0.82, 0.5, 1),
   item("dresser", right(bedroom) - 0.25, 8.35, 2, 0.5, -1),
   item("tv", right(bedroom) - 0.03, bedAxis, 1.48, 0.06, -1),
-  // Under the picture between the door and the stove.
-  item("plant", right(bedroom) - 0.33, 5.8, 0.5, 0.5),
   item("rug", 1.96, 1.96, 2.62, 2.91, 0, 1),
   item("bed", 1.4, 1.87, 1.64, 2.12, 1, 1),
   item("side", 0.59, 0.7, 0.49, 0.44),

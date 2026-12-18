@@ -190,7 +190,7 @@ function stove(parent: any, s: Stove, cut: boolean) {
     const x = r.x + r.w / 2,
       z = r.z + r.d / 2,
       h = cut ? Math.min(top, sectionHeight) : top;
-    box(parent, "kachel", x, (h + 0.12) / 2, z, r.w, h - 0.12, r.d, 0.012);
+    box(parent, s.glaze ?? "kachel", x, (h + 0.12) / 2, z, r.w, h - 0.12, r.d, 0.012);
     if (cut) box(parent, "cap", x, h + 0.009, z, r.w, 0.02, r.d);
     else if (range) {
       box(parent, "black", x, h + 0.012, z, r.w + 0.02, 0.024, r.d + 0.02);
@@ -204,7 +204,8 @@ function stove(parent: any, s: Stove, cut: boolean) {
           0.11,
           0.012,
         );
-    } else box(parent, "plaster", x, h + 0.04, z, r.w + 0.06, 0.08, r.d + 0.06);
+    } else
+      box(parent, s.glaze ?? "plaster", x, h + 0.04, z, r.w + 0.06, 0.08, r.d + 0.06);
   }
   if (cut) return;
   // Cast-iron fire door on the side facing the room.

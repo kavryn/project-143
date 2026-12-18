@@ -196,6 +196,8 @@ export function materials() {
   add("tile", "#b8bbb5", tile, 0.43, 0, 0.009);
   add("marble", "#fffcf4", stone, 0.34, 0, 0.006);
   add("kachel", "#f1e9dc", tile, 0.27, 0, 0.007);
+  // Dark terracotta glazed tiles, like the main bedroom stove reference.
+  add("terracotta", "#8a3f22", tile, 0.2, 0, 0.007);
   add("art", "#ffffff", art());
   add("rug", "#fffefa", textile(true), 0.97, 0, 0.025);
   add("rug2", "#babeb6", textile(true), 0.98, 0, 0.02);

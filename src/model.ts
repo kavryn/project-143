@@ -143,9 +143,8 @@ export const walls = [
   between(true, right(bedroom), lobby.x, joint, bottom(lobby) + 0.06, high, [
     door(4.8, 0.96, -1),
   ]),
-  between(true, right(bedroom), study.x, bottom(lobby) + 0.06, D - timberWall, high, [
-    door(8.19, 0.94, -1),
-  ]),
+  // The study to bedroom doorway has been walled up.
+  between(true, right(bedroom), study.x, bottom(lobby) + 0.06, D - timberWall, high),
   between(true, right(lobby), living.x, joint, bottom(lobby) + 0.06, high, [
     door(4.82, 1.14),
   ]),
@@ -209,22 +208,22 @@ export const rooms = [
 export const area = rooms.reduce((n, r) => n + r.area, 0).toFixed(1);
 // Heating stoves from the survey, drawn as squares with a diagonal. Each sits
 // against a wall, and its size matches the floor area the survey leaves out.
-// The kitchen stove has a low cooking range and a tall heating part at the wall.
+// The kitchen stove is one rectangle: a low cooking range on the room side,
+// range metres deep, and a tall heating part against the wall.
 // face points from the stove into the room, where its fire door is.
-export type Stove = Rect & { h: number; face: number[]; range?: boolean };
+export type Stove = Rect & { h: number; face: number[]; range?: number };
 export const stoves: Stove[] = [
   { x: right(bedroom) - 0.85, z: 6.3, w: 0.85, d: 0.95, h: 2.05, face: [-1, 0] },
   { x: right(study) - 0.7, z: study.z + 0.15, w: 0.7, d: 0.92, h: 2.05, face: [-1, 0] },
   { x: living.x, z: study.z + 0.15, w: 0.55, d: 0.73, h: 2.05, face: [1, 0] },
-  { x: kitchen.x, z: bottom(kitchen) - 0.4, w: 1.1, d: 0.4, h: 1.95, face: [0, -1] },
   {
-    x: kitchen.x + 0.5,
-    z: bottom(kitchen) - 1.3,
-    w: 0.8,
-    d: 0.9,
-    h: 0.82,
+    x: kitchen.x,
+    z: bottom(kitchen) - 1.26,
+    w: 0.92,
+    d: 1.26,
+    h: 1.95,
     face: [0, -1],
-    range: true,
+    range: 0.62,
   },
 ];
 // Chimneys above the stoves. The study and living room stoves share one.
@@ -232,7 +231,7 @@ export const chimneys = [
   [right(bedroom) - 0.42, 6.78],
   [living.x - 0.08, study.z + 0.5],
   // Kept clear of the higher roof's overhang.
-  [kitchen.x + 0.55, bottom(kitchen) - 0.6],
+  [kitchen.x + 0.46, bottom(kitchen) - 0.6],
 ];
 export const solids = walls.flatMap((a) => {
   const result: Rect[] = [];
@@ -287,14 +286,17 @@ const item = (
   style = 0,
 ): Item => ({ kind, x, z, w, d, turn, style });
 export const furniture: Item[] = [
-  item("rug", 1.85, 5.98, 2.7, 3.13),
-  item("bed", 1.85, 5.23, 1.86, 2.19),
-  item("side", 0.62, 4.42, 0.52, 0.46),
-  item("side", 3.09, 4.42, 0.52, 0.46),
-  item("wardrobe", 3.78, 5.785, 1, 0.58, -1),
+  // Main bedroom: the bed keeps clear of the stove, and the wardrobe uses the
+  // wall where the study doorway was.
+  item("rug", 1.75, 5.85, 2.5, 3),
+  item("bed", 1.75, 5.15, 1.86, 2.19),
+  item("side", 0.53, 4.42, 0.52, 0.46),
+  item("side", 2.97, 4.42, 0.52, 0.46),
+  item("wardrobe", 3.785, 8.45, 2, 0.58, -1),
   item("bench", 2.19, 9.16, 1.42, 0.47, 2),
-  item("plant", 0.79, 9.11, 0.65, 0.65),
-  item("chair", 3.39, 9.02, 0.85, 0.85, 2.32),
+  item("plant", 3.17, 9.3, 0.5, 0.5),
+  item("plant", 0.55, 7.75, 0.55, 0.55),
+  item("chair", 0.85, 8.75, 0.85, 0.85, 1.5),
   item("rug", 1.96, 1.96, 2.62, 2.91, 0, 1),
   item("bed", 1.4, 1.87, 1.64, 2.12, 1, 1),
   item("side", 0.59, 0.7, 0.49, 0.44),
@@ -313,14 +315,16 @@ export const furniture: Item[] = [
   item("basin", 12.64, 2.19, 1.06, 0.54, -1),
   item("wc", 12.55, 3.32, 0.48, 0.72, -1),
   item("rug", 5.73, 7.89, 1.85, 2.45, 0, 1),
-  item("desk", 5.8, 9.22, 1.9, 0.69, 2),
-  item("seat", 5.8, 8.47, 0.55, 0.53),
+  // Study: the stove takes the wall by the living room, so books go opposite.
+  item("desk", 5.78, 9.22, 1.6, 0.69, 2),
+  item("seat", 5.78, 8.47, 0.55, 0.53),
+  item("shelf", 4.425, 8, 1.39, 0.36, 1),
   item("plant", 4.67, 9.17, 0.49, 0.49),
   item("bench", 4.65, 6.45, 1.41, 0.55, 1),
   item("rug", 10.26, 7.79, 4.15, 3.05),
-  item("sofa", 11.99, 7.94, 2.91, 1, -1),
+  item("sofa", 11.99, 7.8, 2.6, 1, -1),
   item("coffee", 10.31, 7.93, 1.27, 0.85),
-  item("chair", 9.18, 8.89, 0.94, 0.95, 1.72, 1),
+  item("chair", 8.95, 8.95, 0.94, 0.95, 1.72, 1),
   item("chair", 9.01, 6.85, 0.9, 0.88, 0.8, 1),
   item("table", 10.44, 5.17, 2.23, 0.93),
   ...[-0.77, 0, 0.77].flatMap((dx) => [
@@ -329,7 +333,7 @@ export const furniture: Item[] = [
   ]),
   item("plant", 12.46, 4.85, 0.8, 0.8),
   item("plant", 8.62, 4.46, 0.58, 0.58),
-  item("plant", 12.64, 9.3, 0.5, 0.5),
+  item("plant", 12.64, 9.35, 0.5, 0.5),
 ];
 export const bounds = (f: Item): Rect => {
   const s = Math.abs(Math.sin((f.turn * Math.PI) / 2)),

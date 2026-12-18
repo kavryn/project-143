@@ -292,23 +292,30 @@ export const Plan = forwardRef<
             </g>
           );
         })}
-        {stoves.map((v, i) => (
-          <g key={i} stroke="#414c45" strokeWidth=".024" fill="none">
-            <rect x={v.x} y={v.z} width={v.w} height={v.d} fill="#ece7dc" />
-            {v.range ? (
-              [-1, 1].map((j) => (
-                <circle
-                  key={j}
-                  cx={v.x + v.w * (0.5 + 0.22 * j)}
-                  cy={v.z + v.d / 2}
-                  r=".11"
-                />
-              ))
-            ) : (
+        {stoves.map((v, i) => {
+          // Cooking rings sit in the low range part, on the room side.
+          const ring = v.range
+            ? v.face[1]
+              ? { x: v.x + v.w / 2, z: v.face[1] < 0 ? v.z + v.range / 2 : v.z + v.d - v.range / 2, along: true }
+              : { x: v.face[0] < 0 ? v.x + v.range / 2 : v.x + v.w - v.range / 2, z: v.z + v.d / 2, along: false }
+            : null;
+          return (
+            <g key={i} stroke="#414c45" strokeWidth=".024" fill="none">
+              <rect x={v.x} y={v.z} width={v.w} height={v.d} fill="#ece7dc" />
               <path d={`M${v.x} ${v.z + v.d}L${v.x + v.w} ${v.z}`} />
-            )}
-          </g>
-        ))}
+              {ring &&
+                [-1, 1].map((j) => (
+                  <circle
+                    key={j}
+                    cx={ring.x + (ring.along ? j * v.w * 0.22 : 0)}
+                    cy={ring.z + (ring.along ? 0 : j * v.d * 0.22)}
+                    r=".11"
+                    fill="#ece7dc"
+                  />
+                ))}
+            </g>
+          );
+        })}
         {rooms.map((r, i) => {
           const x = r.x + r.w / 2,
             z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0),

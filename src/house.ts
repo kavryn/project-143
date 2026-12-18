@@ -13,6 +13,7 @@ import {
   chimneys,
   type Wall,
   type Stove,
+  type Rect,
 } from "./model";
 import {
   M,
@@ -56,10 +57,13 @@ function buildWall(parent: any, a: Wall, cut: boolean) {
     const end = x - w * 0.5;
     block((left + end) * 0.5, 0, end - left, h);
     if (kind === "window") {
+      // Standard windows: 0.85 m sill and 2.15 m head. The bathroom window and
+      // the kitchen window over the counter sit higher.
       const sill =
-        a.v && a.end === joint ? 1.24 : near && !a.v && x > 8 ? 1.05 : 0.48;
-      const bot = cut ? Math.min(sill, 0.378) : sill,
-        top = cut ? h - 0.01 : a.h - 0.285;
+        a.v && a.end === joint ? 1.24 : near && !a.v && x > 8 ? 1.05 : 0.85;
+      // In the cut-away model the sill stays at its height, or just below the cut.
+      const bot = cut ? Math.min(sill, h - 0.1) : sill,
+        top = cut ? h - 0.01 : 2.15;
       block(x, 0, w, bot);
 
       if (!cut) block(x, top, w, h - top);
@@ -153,27 +157,51 @@ function buildWall(parent: any, a: Wall, cut: boolean) {
   }
   block((left + a.end) * 0.5, 0, a.end - left, h);
 }
-// A tiled heating stove, or the low cooking range of the kitchen stove.
+// A tiled heating stove. The kitchen stove is one block with a low cooking
+// range on the room side and the tall heating part behind it.
 function stove(parent: any, s: Stove, cut: boolean) {
-  const x = s.x + s.w / 2,
-    z = s.z + s.d / 2,
-    h = cut ? Math.min(s.h, 1.16) : s.h,
-    [fx, fz] = s.face;
-  box(parent, "base", x, 0.06, z, s.w + 0.03, 0.12, s.d + 0.03);
-  box(parent, "kachel", x, (h + 0.12) / 2, z, s.w, h - 0.12, s.d, 0.012);
-  if (cut) {
-    box(parent, "cap", x, h + 0.009, z, s.w, 0.02, s.d);
-    return;
+  const [fx, fz] = s.face,
+    front = s.range ?? 0;
+  // Splits the footprint across the face direction: the part nearest the room
+  // is depth metres deep.
+  const split = (depth: number, near: boolean): Rect => {
+    const atStart = (fx || fz) < 0 === near;
+    return fz
+      ? { x: s.x, z: atStart ? s.z : s.z + s.d - depth, w: s.w, d: depth }
+      : { x: atStart ? s.x : s.x + s.w - depth, z: s.z, w: depth, d: s.d };
+  };
+  const parts: [Rect, number, boolean][] = front
+    ? [
+        [split(front, true), 0.82, true],
+        [split((fz ? s.d : s.w) - front, false), s.h, false],
+      ]
+    : [[s, s.h, false]];
+  box(parent, "base", s.x + s.w / 2, 0.06, s.z + s.d / 2, s.w + 0.03, 0.12, s.d + 0.03);
+  for (const [r, top, range] of parts) {
+    const x = r.x + r.w / 2,
+      z = r.z + r.d / 2,
+      h = cut ? Math.min(top, 1.16) : top;
+    box(parent, "kachel", x, (h + 0.12) / 2, z, r.w, h - 0.12, r.d, 0.012);
+    if (cut) box(parent, "cap", x, h + 0.009, z, r.w, 0.02, r.d);
+    else if (range) {
+      box(parent, "black", x, h + 0.012, z, r.w + 0.02, 0.024, r.d + 0.02);
+      for (const i of [-1, 1])
+        cyl(
+          parent,
+          "ink",
+          x + (fz ? i * r.w * 0.22 : 0),
+          h + 0.03,
+          z + (fz ? 0 : i * r.d * 0.22),
+          0.11,
+          0.012,
+        );
+    } else box(parent, "plaster", x, h + 0.04, z, r.w + 0.06, 0.08, r.d + 0.06);
   }
-  if (s.range) {
-    box(parent, "black", x, h + 0.012, z, s.w + 0.02, 0.024, s.d + 0.02);
-    for (const i of [-1, 1])
-      cyl(parent, "ink", x + i * s.w * 0.22, h + 0.03, z, 0.11, 0.012);
-  } else box(parent, "plaster", x, h + 0.04, z, s.w + 0.06, 0.08, s.d + 0.06);
+  if (cut) return;
   // Cast-iron fire door on the side facing the room.
-  const dx = fx * (s.w / 2 + 0.006),
-    dz = fz * (s.d / 2 + 0.006);
-  box(parent, "black", x + dx, 0.5, z + dz, fx ? 0.012 : 0.3, 0.26, fx ? 0.3 : 0.012);
+  const x = s.x + s.w / 2 + fx * (s.w / 2 + 0.006),
+    z = s.z + s.d / 2 + fz * (s.d / 2 + 0.006);
+  box(parent, "black", x, front ? 0.42 : 0.5, z, fx ? 0.012 : 0.3, 0.26, fx ? 0.3 : 0.012);
 }
 function artwork(
   parent: any,

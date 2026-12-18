@@ -1,0 +1,558 @@
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Box,
+  LayoutPanelTop,
+  House,
+  Footprints,
+  Plus,
+  Minus,
+  Scan,
+  Hand,
+  Orbit,
+  Maximize,
+  Minimize,
+  Sun,
+  Moon,
+  Layers,
+  ChevronDown,
+  CircleHelp,
+  X,
+  BrickWall,
+  Sofa,
+  PanelTop,
+  Check,
+  Mouse,
+  MoveUp,
+  MoveDown,
+  MoveLeft,
+  MoveRight,
+  Sunset,
+  MapPin,
+  RotateCcw,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import {
+  area,
+  rooms,
+  walls,
+  footprint,
+  type Settings,
+  type Mode,
+} from "./model";
+import { View } from "./view";
+import { Plan } from "./Plan";
+import "./style.css";
+const modes: [Mode, string, LucideIcon][] = [
+  ["plan", "План", LayoutPanelTop],
+  ["model", "3D-модель", Box],
+  ["exterior", "Екстер’єр", House],
+  ["walk", "Прогулянка", Footprints],
+];
+const directions: [string, LucideIcon, string][] = [
+  ["w", MoveUp, "Крок уперед"],
+  ["a", MoveLeft, "Крок ліворуч"],
+  ["s", MoveDown, "Крок назад"],
+  ["d", MoveRight, "Крок праворуч"],
+];
+const start: Settings = {
+  mode: "model",
+  furniture: true,
+  walls: true,
+  roof: false,
+  time: 14,
+  level: false,
+  pan: false,
+  room: 1,
+};
+const ts = (v: number) =>
+  String(Math.floor(v)).padStart(2, "0") +
+  ":" +
+  String(Math.round((v % 1) * 60)).padStart(2, "0");
+function Toggle({
+  text,
+  object = text.toLowerCase(),
+  icon: Icon,
+  on,
+  action,
+}: {
+  text: string;
+  object?: string;
+  icon: LucideIcon;
+  on: boolean;
+  action: () => void;
+}) {
+  return (
+    <button
+      className="toggle"
+      aria-pressed={on}
+      onClick={action}
+      title={(on ? "Приховати " : "Показати ") + object}
+    >
+      <Icon />
+      {text}
+      <i />
+    </button>
+  );
+}
+function App() {
+  const [s, set] = useState(start),
+    [menu, show] = useState(false),
+    [fs, setFs] = useState(false),
+    [fail, setFail] = useState(false);
+  const element = useRef<HTMLDivElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null),
+    svg = useRef<SVGSVGElement>(null),
+    view = useRef<View | null>(null),
+    dial = useRef<HTMLSpanElement>(null),
+    percent = useRef<HTMLSpanElement>(null),
+    marker = useRef<SVGGElement>(null),
+    dialog = useRef<HTMLDialogElement>(null),
+    picker = useRef<HTMLDivElement>(null);
+  const [location, setLocation] = useState(1);
+  const walk = s.mode === "walk",
+    plan = s.mode === "plan",
+    model = s.mode === "model",
+    outside = s.mode === "exterior";
+  const patch = (value: Partial<Settings>) =>
+    set((old) => ({ ...old, ...value }));
+  function mode(m: Mode) {
+    show(false);
+    if (m === s.mode && !s.level) {
+      view.current?.reset();
+      return;
+    }
+    patch({
+      mode: m,
+      level: false,
+      walls: true,
+      roof: m === "exterior" || m === "walk",
+      pan: false,
+    });
+  }
+  useEffect(() => {
+    const v = new View(
+      element.current!,
+      canvas.current!,
+      svg.current!,
+      start,
+      (yaw, zoom, x, z) => {
+        if (dial.current)
+          dial.current.style.transform = "rotate(" + yaw + "rad)";
+        if (percent.current)
+          percent.current.textContent = Math.round(zoom * 100) + "%";
+        if (marker.current) {
+          const at = rooms.findIndex(
+            (r) => x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d,
+          );
+          if (at !== -1) setLocation(at);
+        }
+        marker.current?.setAttribute(
+          "transform",
+          `translate(${x} ${z}) rotate(${(-yaw * 180) / Math.PI})`,
+        );
+      },
+      () => {
+        setFail(true);
+        patch({ mode: "plan" });
+      },
+    );
+    view.current = v;
+    const click = (e: Event) => {
+      if (!picker.current?.contains(e.target as Node)) show(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        show(false);
+        setFs(!!document.fullscreenElement);
+      }
+    };
+    const full = () => setFs(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", full);
+    document.addEventListener("pointerdown", click);
+    document.addEventListener("keydown", esc);
+    return () => {
+      v.dispose();
+      document.removeEventListener("fullscreenchange", full);
+      document.removeEventListener("pointerdown", click);
+      document.removeEventListener("keydown", esc);
+    };
+  }, []);
+  useEffect(() => view.current?.update(s), [s]);
+  async function fullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (fs) setFs(false);
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      setFs(!fs);
+    }
+  }
+  const choose = (i: number) => {
+    show(false);
+    if (walk) {
+      patch({ room: i });
+      if (s.room === i) view.current?.reset();
+    } else if (i === 1)
+      patch({
+        mode: "model",
+        level: true,
+        roof: true,
+        walls: true,
+        pan: false,
+      });
+    else if (s.level)
+      patch({ mode: "model", level: false, roof: false, pan: false });
+    else view.current?.reset();
+  };
+  const icon = (
+    name: string,
+    Icon: LucideIcon,
+    fn: () => void,
+    active?: boolean,
+  ) => (
+    <button
+      type="button"
+      className="icon"
+      aria-label={name}
+      title={name}
+      aria-pressed={active}
+      onClick={fn}
+    >
+      <Icon />
+    </button>
+  );
+  const timeIcon =
+    s.time >= 19.75 || s.time < 6 ? (
+      <Moon />
+    ) : s.time >= 17 || s.time < 8 ? (
+      <Sunset />
+    ) : (
+      <Sun />
+    );
+  return (
+    <div className={"app " + s.mode + (fs ? " wide" : "")}>
+      <header>
+        <div className="brand">
+          <img src="/mark.svg" alt="" />
+          Форма
+        </div>
+        <nav aria-label="Режим перегляду">
+          {modes.map(([id, title, Icon]) => (
+            <button
+              key={id}
+              disabled={fail && id !== "plan"}
+              className={id === s.mode ? "chosen" : ""}
+              aria-pressed={id === s.mode}
+              onClick={() => mode(id)}
+            >
+              <Icon />
+              {title}
+            </button>
+          ))}
+        </nav>
+        <div className="headTools">
+          {icon("Як керувати переглядом", CircleHelp, () => {
+            view.current?.keys.clear();
+            dialog.current?.showModal();
+          })}
+          <i />
+          {icon(
+            fs ? "Вийти з повноекранного режиму" : "На весь екран",
+            fs ? Minimize : Maximize,
+            fullscreen,
+          )}
+        </div>
+      </header>
+      <main>
+        <div className={"viewport " + (s.pan ? "pan" : "")} ref={element}>
+          <canvas
+            ref={canvas}
+            style={{ display: plan ? "none" : "block" }}
+            aria-label="Інтерактивна 3D-модель будинку"
+          />
+          <Plan ref={svg} show={plan} furn={s.furniture} />
+        </div>
+        <section className="info">
+          {!walk && (
+            <div className="summary">
+              <h1>Проект 143</h1>
+              <div>
+                {area.replace(".", ",")} м² <b /> {rooms.length} приміщень <b />{" "}
+                1 поверх
+              </div>
+            </div>
+          )}
+          <div className="picker" ref={picker}>
+            <button
+              className="select panel"
+              aria-expanded={menu}
+              onClick={() => show(!menu)}
+            >
+              {walk ? <MapPin /> : <Layers />}
+              {walk ? rooms[location].name : s.level ? "Дах" : "Перший поверх"}
+              <ChevronDown />
+            </button>
+            {menu && (
+              <div className="options panel">
+                {(walk
+                  ? rooms.map((r) => r.name)
+                  : ["Перший поверх", "Дах"]
+                ).map((label, i) => (
+                  <button
+                    key={label}
+                    disabled={fail && i === 1}
+                    onClick={() => choose(i)}
+                  >
+                    {label}
+                    {(walk ? location === i : i === Number(s.level)) && (
+                      <Check />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+        {fail && (
+          <div className="notice panel">
+            Для перегляду 3D-моделі потрібен WebGL. Увімкніть апаратне
+            прискорення у браузері й оновіть сторінку.
+          </div>
+        )}
+        {walk ? (
+          <svg
+            className="mini panel"
+            viewBox="-.55 -.55 14.3 10.95"
+            aria-label="Ваше положення на плані"
+          >
+            {/* Turned like the plan drawing, so the entrance is at the bottom. */}
+            <g transform="rotate(180 6.6 4.925)">
+              {walls.map((a, i) => {
+                const v = [
+                  a.start,
+                  ...a.holes
+                    .filter((o) => o.kind === "door")
+                    .flatMap((o) => [o.c - o.w / 2, o.c + o.w / 2]),
+                  a.end,
+                ];
+                return v.map((t, j) => {
+                  if (j % 2) return null;
+                  const r = footprint(a, t, v[j + 1]);
+                  return (
+                    <rect
+                      key={i + "-" + j}
+                      x={r.x}
+                      y={r.z}
+                      width={r.w}
+                      height={r.d}
+                      fill="#59635d"
+                    />
+                  );
+                });
+              })}
+              <g ref={marker}>
+                <path
+                  d="M0 0L-1.3 -2.1Q0 -2.9 1.3 -2.1Z"
+                  fill="#559580"
+                  opacity=".41"
+                />
+                <circle r=".4" fill="#175a45" stroke="white" strokeWidth=".13" />
+              </g>
+            </g>
+          </svg>
+        ) : (
+          <button
+            aria-label={plan ? "Відцентрувати план" : "Зорієнтувати на північ"}
+            title={plan ? "Відцентрувати план" : "Зорієнтувати на північ"}
+            className="compass"
+            onClick={() =>
+              plan ? view.current?.reset() : view.current?.north()
+            }
+          >
+            <span ref={dial}>
+              <b>Пн</b>
+              <svg viewBox="0 0 60 60">
+                <circle
+                  cx="30"
+                  cy="30"
+                  r="26"
+                  stroke="currentColor"
+                  strokeOpacity=".45"
+                  fill="none"
+                />
+                <path
+                  d="M30 4V9M4 30H9M51 30H56M30 51V56"
+                  stroke="currentColor"
+                />
+                <path d="M30 12L36 34L30 31L24 34Z" fill="currentColor" />
+                <path
+                  d="M30 48L36 34L30 31L24 34Z"
+                  fill="currentColor"
+                  opacity=".34"
+                />
+              </svg>
+            </span>
+          </button>
+        )}
+        <aside>
+          {(model || outside) && (
+            <div className="panel tool">
+              {icon("Обертання", Orbit, () => patch({ pan: false }), !s.pan)}
+              {icon("Переміщення", Hand, () => patch({ pan: true }), s.pan)}
+            </div>
+          )}
+          <div className="panel tool">
+            {icon("Збільшити", Plus, () => view.current?.magnify(1.18))}
+            <span ref={percent}>100%</span>
+            {icon("Зменшити", Minus, () => view.current?.magnify(1 / 1.18))}
+            <hr />
+            {icon(
+              walk
+                ? "Повернутися до вибраного приміщення"
+                : "Відновити початковий вигляд",
+              walk ? RotateCcw : Scan,
+              () => view.current?.reset(),
+            )}
+          </div>
+        </aside>
+        {walk && (
+          <div className="moveKeys">
+            {directions.map(([key, Icon, label]) => (
+              <button
+                key={key}
+                className="panel"
+                aria-label={label}
+                title={label}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  view.current?.keys.add(key);
+                }}
+                onLostPointerCapture={() => view.current?.keys.delete(key)}
+              >
+                <Icon />
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="bottom">
+          <div className="panel controls">
+            <div className="switches">
+              {!plan && !walk && (
+                <>
+                  <Toggle
+                    text="Стіни"
+                    icon={BrickWall}
+                    on={s.walls}
+                    action={() => patch({ walls: !s.walls })}
+                  />
+                  <Toggle
+                    text="Стеля"
+                    object="стелю"
+                    icon={PanelTop}
+                    on={s.roof}
+                    action={() => patch({ roof: !s.roof, level: false })}
+                  />
+                </>
+              )}
+              <Toggle
+                text="Меблі"
+                icon={Sofa}
+                on={s.furniture}
+                action={() => patch({ furniture: !s.furniture })}
+              />
+            </div>
+            {!plan ? (
+              <label className="time">
+                {timeIcon}
+                <input
+                  type="range"
+                  min="5"
+                  max="22"
+                  step=".25"
+                  value={s.time}
+                  aria-label="Час доби"
+                  aria-valuetext={ts(s.time)}
+                  style={
+                    {
+                      "--value": ((s.time - 5) * 100) / 17 + "%",
+                    } as React.CSSProperties
+                  }
+                  onInput={(e) =>
+                    patch({ time: Number(e.currentTarget.value) })
+                  }
+                />
+                <time>{ts(s.time)}</time>
+              </label>
+            ) : (
+              <div className="units">Розміри в метрах</div>
+            )}
+          </div>
+          <div className="hint">
+            {walk ? (
+              <>
+                <strong>W A S D</strong> — рух <b /> Перетягуйте, щоб озирнутися{" "}
+                <b /> Утримуйте Shift, щоб іти швидше
+              </>
+            ) : (
+              <>
+                <Mouse />{" "}
+                {s.pan || plan
+                  ? "Перетягуйте зображення"
+                  : "Перетягуйте, щоб обертати"}{" "}
+                <b /> Коліщатко — масштаб
+                {!plan && !s.pan && (
+                  <>
+                    <b /> Права кнопка — переміщення
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </main>
+      <dialog
+        ref={dialog}
+        onClick={(e) => {
+          if (e.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <article>
+          <div className="row">
+            <h2>Як керувати переглядом</h2>
+            {icon("Закрити", X, () => dialog.current?.close())}
+          </div>
+          <h3>Огляд моделі</h3>
+          <p>
+            Щоб обертати модель, перетягуйте її мишею. Щоб змістити зображення,
+            перетягніть його правою кнопкою миші або проведіть двома пальцями.
+            Також можна вибрати інструмент із долонею. Змінюйте масштаб
+            коліщатком або зводьте й розводьте пальці. Клавіша 0 відновлює
+            початковий вигляд.
+          </p>
+          <h3>Прогулянка будинком</h3>
+          <p>
+            Виберіть приміщення. Щоб озирнутися, перетягуйте зображення. Для
+            руху використовуйте клавіші W, A, S, D або кнопки на екрані. Стрілки
+            вгору й униз відповідають за рух, ліворуч і праворуч — за повороти.
+            Міжкімнатні двері відчинені.
+          </p>
+          <h3>Проект 143</h3>
+          <p>
+            Загальна площа восьми приміщень за планом становить{" "}
+            {area.replace(".", ",")} м². Ширина фасаду — 13,20 м, висота стель —
+            2,55 і 3,00 м. Глибина будинку, розміри прорізів і товщина стін
+            орієнтовні.
+          </p>
+          <p>
+            Дах, вхідні сходи, оздоблення, призначення приміщень та озеленення
+            запропоновано для цієї візуалізації. Північ умовно позначено вгорі
+            плану. Освітлення показує приблизний рух сонця протягом дня. Перед
+            будівництвом перевірте розміри на місці.
+          </p>
+        </article>
+      </dialog>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

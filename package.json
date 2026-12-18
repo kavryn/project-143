@@ -1,0 +1,23 @@
+{
+  "name": "project-143",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node standalone.mjs",
+    "check": "tsc --noEmit",
+    "test": "node tests/layout.mjs && node tests/offline.mjs",
+    "portable": "npm run build"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "lucide-react": "0.563.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.11",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.8"
+  }
+}

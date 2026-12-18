@@ -30,11 +30,15 @@ import {
 import { furnish } from "./furnish";
 import { random } from "./materials";
 const T = THREE;
+// Height of the optional section cut through walls and stoves.
+const sectionHeight = 1.2;
 function buildWall(parent: any, a: Wall, cut: boolean) {
   const g = group(parent, a.v ? a.p : 0, 0, a.v ? 0 : a.p, a.v ? -pi / 2 : 0);
   // Walls near the origin are the entrance and left facades.
   const near = a.outside && a.p < 1;
-  const h = cut ? (a.outside ? (near ? 1.68 : 0.95) : 1.16) : a.h,
+  // The optional section cuts every wall at the same height, so the model
+  // reads the same from any side.
+  const h = cut ? sectionHeight : a.h,
     t = a.t;
   const block = (
     x: number,
@@ -61,8 +65,13 @@ function buildWall(parent: any, a: Wall, cut: boolean) {
       // the kitchen window over the counter sit higher.
       const sill =
         a.v && a.end === joint ? 1.24 : near && !a.v && x > 8 ? 1.05 : 0.85;
-      // In the cut-away model the sill stays at its height, or just below the cut.
-      const bot = cut ? Math.min(sill, h - 0.1) : sill,
+      // A window entirely above the section line is just wall in the section.
+      if (cut && sill > h - 0.1) {
+        block(x, 0, w, h);
+        left = x + w * 0.5;
+        continue;
+      }
+      const bot = sill,
         top = cut ? h - 0.01 : 2.15;
       block(x, 0, w, bot);
 
@@ -180,7 +189,7 @@ function stove(parent: any, s: Stove, cut: boolean) {
   for (const [r, top, range] of parts) {
     const x = r.x + r.w / 2,
       z = r.z + r.d / 2,
-      h = cut ? Math.min(top, 1.16) : top;
+      h = cut ? Math.min(top, sectionHeight) : top;
     box(parent, "kachel", x, (h + 0.12) / 2, z, r.w, h - 0.12, r.d, 0.012);
     if (cut) box(parent, "cap", x, h + 0.009, z, r.w, 0.02, r.d);
     else if (range) {

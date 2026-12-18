@@ -830,6 +830,11 @@ p {
   .time time {
     font-size: 13px;
   }
+  /* Four switches only fit side by side without their icons. */
+  .toggle:first-child:nth-last-child(n + 4) svg,
+  .toggle:first-child:nth-last-child(n + 4) ~ .toggle svg {
+    display: none;
+  }
   .walk .select {
     padding: 0 8px;
     gap: 4px;

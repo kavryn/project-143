@@ -15,6 +15,8 @@ export type Settings = {
   mode: Mode;
   walls: boolean;
   roof: boolean;
+  // Cuts the walls of the 3D model at sill height to look into the rooms.
+  section: boolean;
   furniture: boolean;
   time: number;
   pan: boolean;

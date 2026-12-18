@@ -272,7 +272,7 @@ export class View {
       this.reset();
     const h = this.sceneModel;
     if (h && s.mode !== "plan") {
-      const cut = s.mode === "model" && !s.roof;
+      const cut = s.mode === "model" && s.section && !s.roof;
       h.slice.visible = cut && s.walls;
       h.full.visible = !cut && s.walls;
       h.ceiling.visible = s.roof;
@@ -296,7 +296,7 @@ export class View {
       this.sun.color.set(0xffab64).lerp(new T.Color(0xfff5e6), elev * 0.92);
       this.sun.intensity = day * (h.land.visible ? 0.67 : 0.427);
       this.hemi.color.set(0x8fa2d9).lerp(new T.Color(0xfffaff), day);
-      this.hemi.intensity = 0.37 + day * (cut ? 0.431 : 0.382);
+      this.hemi.intensity = 0.37 + day * (s.mode === "model" && !s.roof ? 0.431 : 0.382);
       this.lights.forEach(
         (l, i) =>
           (l.intensity =

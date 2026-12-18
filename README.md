@@ -13,7 +13,7 @@ For development, use Node 24 and run `npm install` and `npm run dev`. The reposi
 - Choose Floor plan, 3D model, Exterior or Walkthrough in the header. The floor menu switches between the occupied ground floor and a roof inspection view.
 - Drag to orbit, use the hand tool or right-drag to pan, and scroll or pinch to zoom. Press 0 to reset. The plan, 3D model, exterior and walkthrough mini-map show the entrance at the bottom, so north points down. The compass turns the 3D views to north-up.
 - In Walkthrough, drag to look, move with WASD or the directional pad, and hold Shift for faster movement. Left and right arrow keys turn. The room menu teleports to each space. Reset returns to the selected starting point. The entrance is closed. Interior openings remain passable.
-- Switch off the ceiling in the 3D model for a section cut. The exterior retains full wall height when the roof is hidden. Sun position and light colour change from 05:00 through 22:00.
+- Switch off the ceiling in the 3D model to look into the rooms. Walls keep their full height unless the Зріз switch cuts every wall at 1.2 m, which reads the same from any side. Sun position and light colour change from 05:00 through 22:00.
 
 ## Survey interpretation
 

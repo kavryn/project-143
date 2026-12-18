@@ -112,7 +112,8 @@ export const walls = [
     joint,
     D - timberWall,
     high,
-    [win(6.73, 1.4)],
+    // The bedroom window, 1.60 m wide in the bedroom plan.
+    [win(6.73, 1.6)],
     timberWall,
     true,
   ),
@@ -201,7 +202,7 @@ export const rooms = [
   room("Хол", 4.2, lobby, [5.74, 5.22, 5.9, 3.2]),
   room("Вітальня-їдальня", 31.5, living, [8.13, 5.79, 11.31, 7.76]),
   room("Кабінет", 10.5, study, [5.33, 6.12, 5.99, 8.9]),
-  room("Основна спальня", 21, bedroom, [3.18, 8.22, 1.77, 5.31]),
+  room("Основна спальня", 21, bedroom, [2.3, 9.2, 2.0, 4.4]),
   room("Гостьова спальня", 16.2, guest, [4.44, 2.99, 1.46, 1.61]),
   room("Передпокій", 8.1, hall, [5.89, 3.48, 6.42, 0.49], "stone"),
   room("Кухня", 11.8, kitchen, [10.6, 3.3, 7.6, 2.2], "stone"),
@@ -258,6 +259,8 @@ export type Kind =
   | "bed"
   | "side"
   | "wardrobe"
+  | "dresser"
+  | "mirror"
   | "sofa"
   | "chair"
   | "coffee"
@@ -288,17 +291,20 @@ const item = (
   style = 0,
 ): Item => ({ kind, x, z, w, d, turn, style });
 export const furniture: Item[] = [
-  // Main bedroom: the bed keeps clear of the stove, and the wardrobe uses the
-  // wall where the study doorway was.
-  item("rug", 1.75, 5.85, 2.5, 3),
-  item("bed", 1.75, 5.15, 1.86, 2.19),
-  item("side", 0.53, 4.42, 0.52, 0.46),
-  item("side", 2.97, 4.42, 0.52, 0.46),
-  item("wardrobe", 3.785, 8.45, 2, 0.58, -1),
-  item("bench", 2.19, 9.16, 1.42, 0.47, 2),
-  item("plant", 3.17, 9.3, 0.5, 0.5),
-  item("plant", 0.55, 7.75, 0.55, 0.55),
-  item("chair", 0.85, 8.75, 0.85, 0.85, 1.5),
+  // Main bedroom, from the bedroom plan. A 2.88 m wardrobe, 0.60 m deep and
+  // 2.75 m tall, takes the wall by the guest bedroom from the window corner.
+  // The last 1.00 m of that wall stays clear for the door to swing back, with a
+  // mirror on it. The bed heads the window wall and faces a 2.00 m chest of
+  // drawers with a wall-mounted TV beyond the stove.
+  item("wardrobe", bedroom.x + 1.44, bedroom.z + 0.3, 2.88, 0.6, 0, 1),
+  item("mirror", right(bedroom) - 0.5, bedroom.z + 0.02, 0.6, 0.04),
+  item("rug", 1.9, 6.85, 2.6, 2.8),
+  item("bed", bedroom.x + 1.15, 6.85, 1.86, 2.19, 1),
+  item("side", bedroom.x + 0.27, 5.55, 0.52, 0.46, 1),
+  item("side", bedroom.x + 0.27, 8.15, 0.52, 0.46, 1),
+  item("dresser", right(bedroom) - 0.25, 8.4, 2, 0.5, -1),
+  item("chair", 0.85, 9.0, 0.85, 0.85, 1.5),
+  item("plant", 3.2, 9.35, 0.5, 0.5),
   item("rug", 1.96, 1.96, 2.62, 2.91, 0, 1),
   item("bed", 1.4, 1.87, 1.64, 2.12, 1, 1),
   item("side", 0.59, 0.7, 0.49, 0.44),

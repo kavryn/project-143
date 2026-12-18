@@ -102,7 +102,7 @@ function Symbol({ f }: { f: Item }) {
           )}
         </>
       )}
-      {["wardrobe", "console", "shelf", "fridge", "stove"].includes(k) && (
+      {["wardrobe", "dresser", "console", "shelf", "fridge", "stove"].includes(k) && (
         <path
           d={`M${-w / 2} ${-d / 2}l${w} ${d}m0 ${-d}l${-w} ${d}`}
           strokeWidth=".012"

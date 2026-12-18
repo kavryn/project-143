@@ -44,7 +44,8 @@ export function furnish(parent: any, f: Item, cut: boolean) {
     const u = group(g, x, y, z, a);
     box(u, k, 0, 0, 0, 0.47, 0.45, 0.19, 0.09).rotation.set(-0.19, 0, 0.16);
   }
-  if (f.kind !== "rug") shadow(g, 0, 0.033, 0, w * 1.04, d * 1.04);
+  if (f.kind !== "rug" && f.kind !== "mirror")
+    shadow(g, 0, 0.033, 0, w * 1.04, d * 1.04);
   switch (f.kind) {
     case "rug":
       b(s ? "rug2" : "rug", 0, 0.015, 0, w, 0.027, d, 0.012);
@@ -120,13 +121,26 @@ export function furnish(parent: any, f: Item, cut: boolean) {
       const bench = f.kind === "bench",
         tv = f.kind === "console",
         kit = f.kind === "kitchen";
-      const h = bench ? 0.445 : tv ? 0.52 : kit ? 0.89 : cut ? 1.27 : 2.43;
+      // Style 1 is the tall built-in wardrobe of the main bedroom: six doors
+      // over five inside sections, almost to the 3.00 m ceiling.
+      const tall = s === 1 && f.kind === "wardrobe";
+      const h = bench
+        ? 0.445
+        : tv
+          ? 0.52
+          : kit
+            ? 0.89
+            : cut
+              ? 1.27
+              : tall
+                ? 2.75
+                : 2.43;
       b("darkwood", 0, h * 0.5, 0, w - 0.06, h - 0.03, d - 0.04);
-      const n = Math.ceil(w / 0.58);
+      const n = tall ? 6 : Math.ceil(w / 0.58);
       for (let i = 0; i < n; i++) {
         const x = ((i + 0.5) * w) / n - w * 0.5;
         b(
-          tv ? "walnut" : kit ? "sage" : "wood",
+          tv ? "walnut" : kit ? "sage" : tall ? "lacquer" : "wood",
           x,
           h * 0.5 + 0.035,
           0,
@@ -137,7 +151,7 @@ export function furnish(parent: any, f: Item, cut: boolean) {
         );
         if (!tv && !bench)
           b(
-            "metal",
+            tall ? "walnut" : "metal",
             x + (((i % 2 ? -1 : 1) * w) / n) * 0.34,
             Math.min(0.99, h - 0.137),
             d / 2 + 0.013,
@@ -147,7 +161,7 @@ export function furnish(parent: any, f: Item, cut: boolean) {
           );
       }
       b(
-        bench ? "linen" : kit ? "marble" : tv ? "walnut" : "wood",
+        bench ? "linen" : kit ? "marble" : tv ? "walnut" : tall ? "lacquer" : "wood",
         0,
         h,
         0,
@@ -190,6 +204,36 @@ export function furnish(parent: any, f: Item, cut: boolean) {
           0.12;
       break;
     }
+    case "dresser": {
+      // A chest of drawers: two columns of three drawers, a lamp on top and a
+      // TV on the wall above it.
+      const h = 0.8;
+      b("darkwood", 0, h * 0.5, 0, w - 0.06, h - 0.03, d - 0.04);
+      for (const i of [-1, 1])
+        for (let j = 0; j < 3; j++) {
+          const y = 0.1 + ((j + 0.5) * (h - 0.13)) / 3;
+          b("lacquer", (i * w) / 4, y, 0.004, w / 2 - 0.014, (h - 0.13) / 3 - 0.014, d, 0.008);
+          b("brass", (i * w) / 4, y + 0.05, d / 2 + 0.012, 0.32, 0.014, 0.02);
+        }
+      b("lacquer", 0, h, 0, w + 0.02, 0.04, d + 0.02, 0.008);
+      c("cream", -w * 0.36, h + 0.13, 0.02, 0.08, 0.24, 0.1);
+      c("glow", -w * 0.36, h + 0.37, 0.02, 0.17, 0.17, 0.12);
+      books(w * 0.2, h + 0.02, 0.04);
+      plant(g, w * 0.38, h + 0.02, 0.03, 0.22, true);
+      if (!cut) {
+        b("black", 0, 1.62, -d / 2 + 0.035, 1.48, 0.85, 0.05, 0.019);
+        b("screen", 0, 1.62, -d / 2 + 0.062, 1.45, 0.814, 0.011);
+      }
+      break;
+    }
+    case "mirror":
+      // A tall mirror with a rounded frame and back light, on the wall.
+      if (!cut) {
+        b("glow", 0, 1.05, -0.006, w + 0.04, 1.64, 0.012, 0.12);
+        b("walnut", 0, 1.05, 0.004, w, 1.6, 0.022, 0.12);
+        b("steel", 0, 1.05, 0.016, w - 0.05, 1.55, 0.006, 0.1);
+      }
+      break;
     case "sofa":
       legs(0.185, 0.047, "black", 0.15);
       b("sage", 0, 0.277, 0, w, 0.311, d, 0.136);

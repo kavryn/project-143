@@ -232,6 +232,8 @@ export function materials() {
     water: "#87a9ac",
     curtain: "#fff9ed",
     ink: "#3c4140",
+    // Matt painted fronts of the main bedroom wardrobe and chest of drawers.
+    lacquer: "#e9dfd0",
   };
   for (const [k, v] of Object.entries(solid)) add(k, v);
   add(

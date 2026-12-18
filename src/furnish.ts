@@ -1,5 +1,7 @@
-import { box, group, cyl, oval, shadow, pi, plant, stem } from "./shapes";
+import { box, group, cyl, oval, shadow, pi, plant, stem, mesh } from "./shapes";
+import { mirror, rounded } from "./mirror";
 import { random } from "./materials";
+const T = THREE;
 import type { Item } from "./model";
 export function furnish(parent: any, f: Item, cut: boolean) {
   const { w, d, style: s } = f,
@@ -44,7 +46,7 @@ export function furnish(parent: any, f: Item, cut: boolean) {
     const u = group(g, x, y, z, a);
     box(u, k, 0, 0, 0, 0.47, 0.45, 0.19, 0.09).rotation.set(-0.19, 0, 0.16);
   }
-  if (f.kind !== "rug" && f.kind !== "mirror")
+  if (!["rug", "mirror", "tv"].includes(f.kind))
     shadow(g, 0, 0.033, 0, w * 1.04, d * 1.04);
   switch (f.kind) {
     case "rug":
@@ -121,9 +123,9 @@ export function furnish(parent: any, f: Item, cut: boolean) {
       const bench = f.kind === "bench",
         tv = f.kind === "console",
         kit = f.kind === "kitchen";
-      // Style 1 is the tall built-in wardrobe of the main bedroom: six doors
-      // over five inside sections, almost to the 3.00 m ceiling.
-      const tall = s === 1 && f.kind === "wardrobe";
+      // Style 1 is the painted wardrobe of the main bedroom: 2.40 m tall with
+      // pairs of doors about 0.48 m wide and wooden handles.
+      const painted = s === 1 && f.kind === "wardrobe";
       const h = bench
         ? 0.445
         : tv
@@ -132,15 +134,15 @@ export function furnish(parent: any, f: Item, cut: boolean) {
             ? 0.89
             : cut
               ? 1.27
-              : tall
-                ? 2.75
+              : painted
+                ? 2.4
                 : 2.43;
       b("darkwood", 0, h * 0.5, 0, w - 0.06, h - 0.03, d - 0.04);
-      const n = tall ? 6 : Math.ceil(w / 0.58);
+      const n = painted ? 2 * Math.round(w / 0.96) : Math.ceil(w / 0.58);
       for (let i = 0; i < n; i++) {
         const x = ((i + 0.5) * w) / n - w * 0.5;
         b(
-          tv ? "walnut" : kit ? "sage" : tall ? "lacquer" : "wood",
+          tv ? "walnut" : kit ? "sage" : painted ? "lacquer" : "wood",
           x,
           h * 0.5 + 0.035,
           0,
@@ -151,7 +153,7 @@ export function furnish(parent: any, f: Item, cut: boolean) {
         );
         if (!tv && !bench)
           b(
-            tall ? "walnut" : "metal",
+            painted ? "walnut" : "metal",
             x + (((i % 2 ? -1 : 1) * w) / n) * 0.34,
             Math.min(0.99, h - 0.137),
             d / 2 + 0.013,
@@ -161,7 +163,7 @@ export function furnish(parent: any, f: Item, cut: boolean) {
           );
       }
       b(
-        bench ? "linen" : kit ? "marble" : tv ? "walnut" : tall ? "lacquer" : "wood",
+        bench ? "linen" : kit ? "marble" : tv ? "walnut" : painted ? "lacquer" : "wood",
         0,
         h,
         0,
@@ -205,35 +207,62 @@ export function furnish(parent: any, f: Item, cut: boolean) {
       break;
     }
     case "dresser": {
-      // A chest of drawers: two columns of three drawers, a lamp on top and a
-      // TV on the wall above it.
+      // A chest of drawers: two columns of three drawers, with a lamp, books
+      // and a plant on top.
       const h = 0.8;
       b("darkwood", 0, h * 0.5, 0, w - 0.06, h - 0.03, d - 0.04);
       for (const i of [-1, 1])
         for (let j = 0; j < 3; j++) {
           const y = 0.1 + ((j + 0.5) * (h - 0.13)) / 3;
-          b("lacquer", (i * w) / 4, y, 0.004, w / 2 - 0.014, (h - 0.13) / 3 - 0.014, d, 0.008);
+          const front = (h - 0.13) / 3 - 0.014;
+          b("lacquer", (i * w) / 4, y, 0.004, w / 2 - 0.014, front, d, 0.008);
           b("brass", (i * w) / 4, y + 0.05, d / 2 + 0.012, 0.32, 0.014, 0.02);
         }
       b("lacquer", 0, h, 0, w + 0.02, 0.04, d + 0.02, 0.008);
-      c("cream", -w * 0.36, h + 0.13, 0.02, 0.08, 0.24, 0.1);
-      c("glow", -w * 0.36, h + 0.37, 0.02, 0.17, 0.17, 0.12);
-      books(w * 0.2, h + 0.02, 0.04);
-      plant(g, w * 0.38, h + 0.02, 0.03, 0.22, true);
-      if (!cut) {
-        b("black", 0, 1.62, -d / 2 + 0.035, 1.48, 0.85, 0.05, 0.019);
-        b("screen", 0, 1.62, -d / 2 + 0.062, 1.45, 0.814, 0.011);
-      }
+      c("cream", w * 0.37, h + 0.13, 0.02, 0.08, 0.24, 0.1);
+      c("glow", w * 0.37, h + 0.37, 0.02, 0.17, 0.17, 0.12);
+      books(-w * 0.12, h + 0.02, 0.04);
+      plant(g, -w * 0.38, h + 0.02, 0.03, 0.22, true);
       break;
     }
-    case "mirror":
-      // A tall mirror with a rounded frame and back light, on the wall.
-      if (!cut) {
-        b("glow", 0, 1.05, -0.006, w + 0.04, 1.64, 0.012, 0.12);
-        b("walnut", 0, 1.05, 0.004, w, 1.6, 0.022, 0.12);
-        b("steel", 0, 1.05, 0.016, w - 0.05, 1.55, 0.006, 0.1);
-      }
+    case "tv":
+      // A flat screen on the wall, its centre 1.70 m above the floor.
+      if (cut) break;
+      b("black", 0, 1.7, 0, w, 0.85, d - 0.01, 0.019);
+      b("screen", 0, 1.7, d / 2 - 0.004, w - 0.03, 0.814, 0.011);
       break;
+    case "mirror": {
+      // A full-length wall mirror, 1.90 m tall from 0.25 m above the floor,
+      // with rounded corners, a slim brass frame and a warm light behind it.
+      if (cut) break;
+      const h = 1.9,
+        r = 0.3,
+        y = 0.25 + h / 2,
+        back = -d / 2,
+        rim = 0.028;
+      const halo = rounded(w + 0.08, h + 0.08, r + 0.04);
+      mesh(g, new T.ShapeBufferGeometry(halo, 16), "glow", 0, y, back + 0.003);
+      const ring = rounded(w, h, r);
+      ring.holes.push(rounded(w - 2 * rim, h - 2 * rim, r - rim));
+      mesh(
+        g,
+        new T.ExtrudeBufferGeometry(ring, {
+          depth: 0.032,
+          bevelEnabled: false,
+          curveSegments: 16,
+        }),
+        "brass",
+        0,
+        y,
+        back + 0.008,
+      );
+      b("darkwood", 0, y, back + 0.016, w - 0.04, h - 0.04, 0.012, r - 0.02);
+      const inner = (v: number) => v - 2 * rim + 0.004;
+      const glass = mirror(inner(w), inner(h), r - rim + 0.002);
+      glass.position.set(0, y, back + 0.028);
+      g.add(glass);
+      break;
+    }
     case "sofa":
       legs(0.185, 0.047, "black", 0.15);
       b("sage", 0, 0.277, 0, w, 0.311, d, 0.136);

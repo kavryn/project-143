@@ -538,7 +538,7 @@ export function house(scene: any) {
     furnish(mini, f, true);
   }
   artwork(decor, 10.44, 1.707, 4.189, 0, 1.8, 1.055);
-  artwork(decor, 1.85, 1.813, 4.069, 0, 1.49, 0.9);
+  artwork(decor, 4.052, 1.62, 5.8, -pi / 2, 0.62, 0.8);
   artwork(decor, 0.321, 1.7, 1.87, pi / 2, 1.28, 0.786);
   artwork(decor, 4.274, 1.54, 6.488, pi / 2, 1.06, 0.93);
   artwork(decor, 5.034, 1.593, 3.131, pi / 2, 0.73, 0.883);

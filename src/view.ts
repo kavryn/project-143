@@ -1,5 +1,5 @@
 import { house } from "./house";
-import { blocked, rooms, type Settings } from "./model";
+import { blocked, joint, rooms, type Settings } from "./model";
 import { M, pi } from "./shapes";
 const T = THREE;
 const clamp = (a: number, b: number, c: number) => Math.max(b, Math.min(c, a));
@@ -69,7 +69,7 @@ export class View {
         const lamp = new T.PointLight(0xffbf81, 0, 5.6, 2);
         lamp.position.set(
           r.x + r.w / 2,
-          r.z < 3.98 ? 2.28 : 2.65,
+          r.z < joint ? 2.28 : 2.65,
           r.z + r.d / 2,
         );
         this.lights.push(lamp);

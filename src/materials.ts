@@ -195,6 +195,7 @@ export function materials() {
   add("stone", "#dad6cf", tile, 0.58, 0, 0.008);
   add("tile", "#b8bbb5", tile, 0.43, 0, 0.009);
   add("marble", "#fffcf4", stone, 0.34, 0, 0.006);
+  add("kachel", "#f1e9dc", tile, 0.27, 0, 0.007);
   add("art", "#ffffff", art());
   add("rug", "#fffefa", textile(true), 0.97, 0, 0.025);
   add("rug2", "#babeb6", textile(true), 0.98, 0, 0.02);

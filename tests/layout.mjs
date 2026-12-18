@@ -1,7 +1,16 @@
 import { strict as assert } from "node:assert";
-import { rooms, blocked, walls, area, W, D, steps } from "../src/model.ts";
+import { rooms, blocked, walls, area, W, D, steps, stoves } from "../src/model.ts";
 assert.equal(area, "109.4");
 assert.equal(rooms.length, 8);
+// Survey room areas leave out the floor under stoves.
+for (const { name, area, clear: c } of rooms) {
+  const inside = (s) =>
+    s.x >= c.x && s.z >= c.z && s.x + s.w <= c.x + c.w && s.z + s.d <= c.z + c.d;
+  const free =
+    c.w * c.d -
+    stoves.filter(inside).reduce((n, s) => n + s.w * s.d, 0);
+  assert.ok(Math.abs(free - area) < 0.05, name + " area " + free.toFixed(2));
+}
 for (const a of walls) {
   let end = a.start;
   for (const o of a.holes) {

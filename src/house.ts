@@ -9,7 +9,10 @@ import {
   walls,
   rooms,
   furniture,
+  stoves,
+  chimneys,
   type Wall,
+  type Stove,
 } from "./model";
 import {
   M,
@@ -28,7 +31,9 @@ import { random } from "./materials";
 const T = THREE;
 function buildWall(parent: any, a: Wall, cut: boolean) {
   const g = group(parent, a.v ? a.p : 0, 0, a.v ? 0 : a.p, a.v ? -pi / 2 : 0);
-  const h = cut ? (a.outside ? (a.p === 0.12 ? 1.68 : 0.95) : 1.16) : a.h,
+  // Walls near the origin are the entrance and left facades.
+  const near = a.outside && a.p < 1;
+  const h = cut ? (a.outside ? (near ? 1.68 : 0.95) : 1.16) : a.h,
     t = a.t;
   const block = (
     x: number,
@@ -52,7 +57,7 @@ function buildWall(parent: any, a: Wall, cut: boolean) {
     block((left + end) * 0.5, 0, end - left, h);
     if (kind === "window") {
       const sill =
-        a.v && a.end === joint ? 1.24 : a.p === 0.12 && x > 8 ? 1.05 : 0.48;
+        a.v && a.end === joint ? 1.24 : near && !a.v && x > 8 ? 1.05 : 0.48;
       const bot = cut ? Math.min(sill, 0.378) : sill,
         top = cut ? h - 0.01 : a.h - 0.285;
       block(x, 0, w, bot);
@@ -73,7 +78,7 @@ function buildWall(parent: any, a: Wall, cut: boolean) {
       box(g, "glass", x, (bot + top) / 2, 0, w, top - bot, 0.018);
       box(g, "marble", x, bot - 0.031, 0, w + 0.071, 0.049, t + 0.157);
       if (!cut && sill < 1) {
-        const s = a.p === 0.12 ? (a.v ? -1 : 1) : a.v ? 1 : -1;
+        const s = near ? (a.v ? -1 : 1) : a.v ? 1 : -1;
         box(
           g,
           "metal",
@@ -148,6 +153,28 @@ function buildWall(parent: any, a: Wall, cut: boolean) {
   }
   block((left + a.end) * 0.5, 0, a.end - left, h);
 }
+// A tiled heating stove, or the low cooking range of the kitchen stove.
+function stove(parent: any, s: Stove, cut: boolean) {
+  const x = s.x + s.w / 2,
+    z = s.z + s.d / 2,
+    h = cut ? Math.min(s.h, 1.16) : s.h,
+    [fx, fz] = s.face;
+  box(parent, "base", x, 0.06, z, s.w + 0.03, 0.12, s.d + 0.03);
+  box(parent, "kachel", x, (h + 0.12) / 2, z, s.w, h - 0.12, s.d, 0.012);
+  if (cut) {
+    box(parent, "cap", x, h + 0.009, z, s.w, 0.02, s.d);
+    return;
+  }
+  if (s.range) {
+    box(parent, "black", x, h + 0.012, z, s.w + 0.02, 0.024, s.d + 0.02);
+    for (const i of [-1, 1])
+      cyl(parent, "ink", x + i * s.w * 0.22, h + 0.03, z, 0.11, 0.012);
+  } else box(parent, "plaster", x, h + 0.04, z, s.w + 0.06, 0.08, s.d + 0.06);
+  // Cast-iron fire door on the side facing the room.
+  const dx = fx * (s.w / 2 + 0.006),
+    dz = fz * (s.d / 2 + 0.006);
+  box(parent, "black", x + dx, 0.5, z + dz, fx ? 0.012 : 0.3, 0.26, fx ? 0.3 : 0.012);
+}
 function artwork(
   parent: any,
   x: number,
@@ -187,8 +214,13 @@ function roof(parent: any) {
     if (start > 0)
       box(parent, "wood", W / 2, h + 0.02, end + 0.227, W + 0.73, 0.052, 0.21);
   }
-  box(parent, "ink", 7.76, 3.554, 8.99, 0.53, 0.69, 0.53);
-  box(parent, "metal", 7.76, 3.94, 8.99, 0.68, 0.09, 0.68);
+  // Chimneys rise above the higher roof, also from the lower one.
+  for (const [x, z] of chimneys) {
+    const from = (z < joint ? low : high) + 0.21,
+      to = high + 0.9;
+    box(parent, "ink", x, (from + to) / 2, z, 0.53, to - from, 0.53);
+    box(parent, "metal", x, to + 0.04, z, 0.68, 0.09, 0.68);
+  }
   for (const r of rooms) {
     const h = r.z < joint ? low : high;
     for (const i of [-1, 1])
@@ -203,7 +235,7 @@ function roof(parent: any) {
     [9.84, 5.17],
     [10.44, 5.17],
     [11.04, 5.17],
-    [9.31, 2.36],
+    [9.55, 2.36],
   ]) {
     const h = z < joint ? low : high;
     cyl(parent, "black", x, (h + 1.75) / 2, z, 0.011, h - 1.75);
@@ -447,28 +479,32 @@ export function house(scene: any) {
   }
   roof(ceiling);
   facade(full);
-  box(full, "tile", 12.11, 1.235, 0.254, 1.733, 2.47, 0.026);
-  box(full, "walnut", 12.082, 1.23, 0.364, 1.53, 0.057, 0.228);
-  plant(full, 11.516, 1.262, 0.354, 0.254, true);
+  box(full, "tile", 12.045, 1.235, 0.294, 1.733, 2.47, 0.026);
+  box(full, "walnut", 12.017, 1.23, 0.404, 1.53, 0.057, 0.228);
+  plant(full, 11.451, 1.262, 0.394, 0.254, true);
   for (let i = 0; i < 3; i++)
     cyl(
       full,
       i === 0 ? "earth" : "pot",
-      12.42 + i * 0.111,
+      12.355 + i * 0.111,
       1.374,
-      0.351,
+      0.391,
       0.042,
       0.227 - 0.029 * i,
     );
+  for (const s of stoves) {
+    stove(full, s, false);
+    stove(slice, s, true);
+  }
   for (const f of furniture) {
     furnish(furn, f, false);
     furnish(mini, f, true);
   }
-  artwork(decor, 10.44, 1.707, 4.084, 0, 1.8, 1.055);
-  artwork(decor, 1.85, 1.813, 4.085, 0, 1.49, 0.9);
-  artwork(decor, 0.281, 1.7, 1.87, pi / 2, 1.28, 0.786);
-  artwork(decor, 4.369, 1.54, 6.488, pi / 2, 1.06, 0.93);
-  artwork(decor, 5.159, 1.593, 3.131, pi / 2, 0.73, 0.883);
+  artwork(decor, 10.44, 1.707, 4.189, 0, 1.8, 1.055);
+  artwork(decor, 1.85, 1.813, 4.069, 0, 1.49, 0.9);
+  artwork(decor, 0.321, 1.7, 1.87, pi / 2, 1.28, 0.786);
+  artwork(decor, 4.274, 1.54, 6.488, pi / 2, 1.06, 0.93);
+  artwork(decor, 5.034, 1.593, 3.131, pi / 2, 0.73, 0.883);
   const shade = makeOcclusion(M, [base, full, slice, ceiling, furn, mini]);
   for (const g of [full, slice, ceiling, furn, mini]) batch(g);
   let planted = false;

@@ -17,7 +17,7 @@ For development, use Node 24 and run `npm install` and `npm run dev`. The reposi
 
 ## Survey interpretation
 
-The eight area labels sum to 109.4 m². This sum is the recorded area, independent of the floor mesh. The 13.20 m frontage, approximate 9.85 m depth, 2.55 m and 3.00 m ceiling heights and relative room arrangement inform the reconstruction. The plan has two dimension modes. Outside (Зовнішні) uses reconstructed partition centre lines and outside edges. Inside (Внутрішні) gives clear spans between wall faces and a width × depth for each room, from 0.24 m outside walls and 0.13 m partitions. Both are reconstructions and can differ from individual clear dimensions on the photo. Room areas stay the recorded survey values in both modes. Verify wall positions, openings and structure on site before any building work.
+The eight area labels sum to 109.4 m². This sum is the recorded area, independent of the floor mesh. Rooms use the clear inside sizes from the survey, and walls fill the space between them. The outside is 13.20 × 9.85 m. The 3.85 m cinder-block part at the entrance has 0.28 m outside walls and 2.55 m ceilings. The 6.00 m timber part behind it has 0.20 m outside walls and 3.00 m ceilings. Partitions are 0.12 to 0.16 m. The wall between the two parts changes thickness, because the survey depths of the rooms on either side differ. Four rooms have heating stoves. The survey leaves the floor under a stove out of the room area, so width × depth is larger than the recorded area there. Stove sizes match those differences: 0.81 m² in the main bedroom, 0.64 m² in the study, 0.40 m² in the living room and 1.16 m² in the kitchen. The plan has two dimension modes. Outside (Зовнішні) uses outside edges and partition centre lines. Inside (Внутрішні) shows the survey room sizes between wall faces. Verify wall positions, openings and structure on site before any building work.
 
 Room functions, furnishings, entry steps, planting, material choices and stepped flat roof form a contemporary design proposal. North is assigned to the top of the photograph. Lighting demonstrates a representative day, with no geolocation or date calibration.
 
@@ -28,4 +28,4 @@ Room functions, furnishings, entry steps, planting, material choices and stepped
 - src/house.ts, src/furnish.ts and src/shapes.ts construct and batch static meshes.
 - src/materials.ts makes material maps, and src/occlusion.ts bakes a local shading volume for each visibility configuration.
 - src/view.ts manages cameras, lighting and movement. src/main.tsx supplies the React controls.
-- tests/layout.mjs checks every opening and flood-fills the navigable area at 5 cm intervals with and without furniture.
+- tests/layout.mjs checks every opening, checks each survey area against room size less stoves, and flood-fills the navigable area at 5 cm intervals with and without furniture.

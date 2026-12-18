@@ -36,6 +36,7 @@ import {
   area,
   rooms,
   walls,
+  stoves,
   footprint,
   type Settings,
   type Mode,
@@ -352,6 +353,16 @@ function App() {
                   );
                 });
               })}
+              {stoves.map((v, i) => (
+                <rect
+                  key={"s" + i}
+                  x={v.x}
+                  y={v.z}
+                  width={v.w}
+                  height={v.d}
+                  fill="#9aa19c"
+                />
+              ))}
               <g ref={marker}>
                 <path
                   d="M0 0L-1.3 -2.1Q0 -2.9 1.3 -2.1Z"

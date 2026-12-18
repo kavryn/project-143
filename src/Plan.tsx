@@ -7,11 +7,10 @@ import {
   steps,
   footprint,
   furniture,
-  clear,
-  outerHalf,
-  innerHalf,
   joint,
+  stoves,
   type Item,
+  type Rect,
 } from "./model";
 function Symbol({ f }: { f: Item }) {
   const { x, z, w, d, kind: k, turn } = f;
@@ -146,7 +145,7 @@ function dim(
             stroke="#747c76"
             strokeWidth=".018"
           />
-          {i > 0 && v - col[i - 1] > 0.3 && (
+          {i > 0 && v - col[i - 1] > 0.5 && (
             <text
               x={(col[i - 1] + v) / 2}
               y="-.094"
@@ -164,25 +163,35 @@ function dim(
 const metres = (v: number) =>
   (Math.round(v * 100 + 1e-6) / 100).toFixed(2).replace(".", ",");
 type Chain = [x: number, y: number, col: number[], vertical?: boolean, out?: boolean];
+const at = (name: string) => rooms.find((r) => r.name === name)!.clear;
+const guest = at("Гостьова спальня"),
+  hall = at("Передпокій"),
+  kitchen = at("Кухня"),
+  bath = at("Санвузол"),
+  bedroom = at("Основна спальня"),
+  study = at("Кабінет"),
+  living = at("Вітальня-їдальня");
+const right = (r: Rect) => r.x + r.w,
+  bottom = (r: Rect) => r.z + r.d,
+  mid = (a: Rect, b: Rect) => (right(a) + b.x) / 2;
 // Outside dimensions follow outside edges and partition centre lines.
 const outerChains: Chain[] = [
-  [0, 10.47, [0, 4.27, 7.23, W]],
+  [0, 10.47, [0, mid(bedroom, study), mid(study, living), W]],
   [0, 11.1, [0, W], false, true],
   [-0.43, D, [0, D - joint, D], true],
   [13.91, D, [0, D], true, true],
-  [0, -0.324, [0, 5.06]],
-  [0, -0.324, [7.39, 11.17, W]],
+  [0, -0.324, [0, mid(guest, hall)]],
+  [0, -0.324, [mid(hall, kitchen), mid(kitchen, bath), W]],
 ];
-// Inside dimensions run between wall faces. Wall thicknesses stay unlabelled.
-const o = 2 * outerHalf,
-  p = innerHalf;
+// Inside dimensions are the survey room sizes, between wall faces. Wall
+// thicknesses stay unlabelled. Vertical chains count up from the back wall.
+const up = (...z: number[]) => z.map((v) => D - v);
 const innerChains: Chain[] = [
-  [0, 10.47, [o, 4.27 - p, 4.27 + p, 7.23 - p, 7.23 + p, W - o]],
-  [0, 11.1, [o, W - o], false, true],
-  [-0.43, D, [o, D - joint - p, D - joint + p, D - o], true],
-  [13.91, D, [o, D - o], true, true],
-  [0, -0.324, [o, 5.06 - p]],
-  [0, -0.324, [7.39 + p, 11.17 - p, 11.17 + p, W - o]],
+  [0, 10.47, [bedroom.x, right(bedroom), study.x, right(study), living.x, right(living)]],
+  [-0.43, D, up(bottom(bedroom), bedroom.z, bottom(guest), guest.z), true],
+  [13.91, D, up(bottom(living), living.z, bottom(bath), bath.z), true],
+  [0, -0.324, [guest.x, right(guest)]],
+  [0, -0.324, [kitchen.x, right(kitchen), bath.x, right(bath)]],
 ];
 export const Plan = forwardRef<
   SVGSVGElement,
@@ -283,10 +292,27 @@ export const Plan = forwardRef<
             </g>
           );
         })}
+        {stoves.map((v, i) => (
+          <g key={i} stroke="#414c45" strokeWidth=".024" fill="none">
+            <rect x={v.x} y={v.z} width={v.w} height={v.d} fill="#ece7dc" />
+            {v.range ? (
+              [-1, 1].map((j) => (
+                <circle
+                  key={j}
+                  cx={v.x + v.w * (0.5 + 0.22 * j)}
+                  cy={v.z + v.d / 2}
+                  r=".11"
+                />
+              ))
+            ) : (
+              <path d={`M${v.x} ${v.z + v.d}L${v.x + v.w} ${v.z}`} />
+            )}
+          </g>
+        ))}
         {rooms.map((r, i) => {
           const x = r.x + r.w / 2,
             z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0),
-            c = clear(r),
+            c = r.clear,
             // The clear size adds a line, so the label moves up to stay centred.
             lift = inner ? 0.14 : 0;
           return (

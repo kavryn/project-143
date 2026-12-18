@@ -1,9 +1,15 @@
-// Metres. X is right on the survey and Z is down. Coordinates follow wall centrelines.
+// Metres. X is right on the survey and Z is down, so the entrance is at Z = 0.
+// The survey gives outside sizes (13.20 × 9.85, split 3.85 + 6.00 on the side)
+// and the clear inside size of every room. Walls fill the space between rooms.
 export const W = 13.2,
   D = 9.85,
-  joint = 3.98,
+  // The cinder-block part at the entrance ends here and the timber part begins.
+  joint = 3.85,
   low = 2.55,
   high = 3;
+// Outside wall thicknesses of the cinder-block and timber parts.
+const blockWall = 0.28,
+  timberWall = 0.2;
 export type Mode = "plan" | "model" | "exterior" | "walk";
 export type Settings = {
   mode: Mode;
@@ -16,76 +22,6 @@ export type Settings = {
   room: number;
 };
 export type Rect = { x: number; z: number; w: number; d: number };
-type Room = Rect & {
-  name: string;
-  area: number;
-  eye: number[];
-  finish: string;
-};
-const room = (
-  name: string,
-  area: number,
-  x: number,
-  z: number,
-  w: number,
-  d: number,
-  eye: number[],
-  finish = "oak",
-): Room => ({ name, area, x, z, w, d, eye, finish });
-export const rooms = [
-  room("Хол", 4.2, 4.27, 3.98, 2.96, 1.62, [5.74, 5.22, 5.9, 3.2]),
-  room(
-    "Вітальня-їдальня",
-    31.5,
-    7.23,
-    3.98,
-    5.85,
-    5.75,
-    [8.13, 5.79, 11.31, 7.76],
-  ),
-  room("Кабінет", 10.5, 4.27, 5.6, 2.96, 4.13, [5.33, 6.12, 5.99, 8.9]),
-  room("Основна спальня", 21, 0.12, 3.98, 4.15, 5.75, [3.18, 8.22, 1.77, 5.31]),
-  room(
-    "Гостьова спальня",
-    16.2,
-    0.12,
-    0.12,
-    4.94,
-    3.86,
-    [4.44, 2.99, 1.46, 1.61],
-  ),
-  room(
-    "Передпокій",
-    8.1,
-    5.06,
-    0.12,
-    2.33,
-    3.86,
-    [5.89, 3.48, 6.42, 0.49],
-    "stone",
-  ),
-  room(
-    "Кухня",
-    11.8,
-    7.39,
-    0.12,
-    3.78,
-    3.86,
-    [7.98, 3.42, 9.68, 0.74],
-    "stone",
-  ),
-  room(
-    "Санвузол",
-    6.1,
-    11.17,
-    0.12,
-    1.91,
-    3.86,
-    [11.76, 3.1, 12.34, 0.52],
-    "tile",
-  ),
-];
-export const area = rooms.reduce((n, r) => n + r.area, 0).toFixed(1);
 type Hole = {
   c: number;
   w: number;
@@ -114,6 +50,7 @@ const door = (c: number, w = 0.93, swing = 1): Hole => ({
   kind: "door",
   swing,
 });
+// p is the centre line and t the thickness. Hole centres are absolute.
 const wall = (
   v: boolean,
   p: number,
@@ -121,66 +58,182 @@ const wall = (
   end: number,
   h: number,
   holes: Hole[],
+  t: number,
   outside = false,
-): Wall => ({ v, p, start, end, h, t: outside ? 0.24 : 0.13, holes, outside });
+): Wall => ({ v, p, start, end, h, t, holes, outside });
+// Wall between two rooms, given by the faces of the rooms on either side.
+const between = (
+  v: boolean,
+  face1: number,
+  face2: number,
+  start: number,
+  end: number,
+  h: number,
+  holes: Hole[] = [],
+) => wall(v, (face1 + face2) / 2, start, end, h, holes, face2 - face1);
+// Clear room rectangles from the survey.
+const guest = { x: 0.28, z: 0.28, w: 4.58, d: 3.53 },
+  hall = { x: 5.0, z: 0.28, w: 2.26, d: 3.57 },
+  kitchen = { x: 7.4, z: 0.28, w: 3.63, d: 3.57 },
+  bath = { x: 11.17, z: 0.28, w: 1.75, d: 3.5 },
+  bedroom = { x: 0.2, z: 4.03, w: 3.88, d: 5.62 },
+  lobby = { x: 4.2, z: 4.1, w: 2.88, d: 1.45 },
+  study = { x: 4.24, z: 5.67, w: 2.8, d: 3.98 },
+  living = { x: 7.2, z: 4.15, w: 5.8, d: 5.5 };
+const right = (r: Rect) => r.x + r.w,
+  bottom = (r: Rect) => r.z + r.d;
 export const walls = [
   wall(
     false,
-    0.12,
+    blockWall / 2,
     0,
     W,
     low,
     [win(2.9, 1.68), { ...door(6.1, 1.13), kind: "entry" }, win(9.54, 1.5)],
+    blockWall,
     true,
   ),
   wall(
     false,
-    D - 0.12,
+    D - timberWall / 2,
     0,
     W,
     high,
     [win(2.23, 1.42), win(5.78, 1.4), win(10.48, 1.75)],
+    timberWall,
     true,
   ),
-  wall(true, 0.12, 0.24, joint, low, [], true),
-  wall(true, 0.12, joint, D - 0.24, high, [win(6.73, 1.4)], true),
-  wall(true, W - 0.12, 0.24, joint, low, [win(1.12, 0.9)], true),
-  wall(true, W - 0.12, joint, D - 0.24, high, [win(6.52, 1.56)], true),
-  wall(false, joint, 0.24, W - 0.24, high, [door(5.83, 0.96, -1)]),
-  wall(true, 5.06, 0.24, joint, low, [door(1.95, 0.95, -1)]),
-  wall(true, 7.39, 0.24, joint, low, [door(1.92, 0.97)]),
-  wall(true, 11.17, 0.24, joint, low, [door(3.08, 0.88)]),
-  wall(true, 4.27, joint, D - 0.24, high, [
+  wall(true, blockWall / 2, blockWall, joint, low, [], blockWall, true),
+  wall(
+    true,
+    timberWall / 2,
+    joint,
+    D - timberWall,
+    high,
+    [win(6.73, 1.4)],
+    timberWall,
+    true,
+  ),
+  wall(true, W - blockWall / 2, blockWall, joint, low, [win(1.12, 0.9)], blockWall, true),
+  wall(
+    true,
+    W - timberWall / 2,
+    joint,
+    D - timberWall,
+    high,
+    [win(6.52, 1.56)],
+    timberWall,
+    true,
+  ),
+  // Partitions of the cinder-block part.
+  between(true, right(guest), hall.x, blockWall, joint, low, [door(1.95, 0.95, -1)]),
+  between(true, right(hall), kitchen.x, blockWall, joint, low, [door(1.92, 0.97)]),
+  between(true, right(kitchen), bath.x, blockWall, joint, low, [door(3.08, 0.88)]),
+  // The wall between the two parts changes thickness, because the rooms on
+  // either side have different survey depths. Each piece spans one pair of faces.
+  between(false, bottom(guest), bedroom.z, timberWall, right(bedroom), high),
+  between(false, bottom(guest), lobby.z, right(bedroom), right(guest) + 0.07, high),
+  between(false, bottom(hall), lobby.z, right(guest) + 0.07, living.x, high, [
+    door(5.83, 0.96, -1),
+  ]),
+  between(false, bottom(kitchen), living.z, living.x, right(kitchen) + 0.07, high),
+  between(false, bottom(bath), living.z, right(kitchen) + 0.07, W - timberWall, high),
+  // Partitions of the timber part. The lobby walls are thinner than the
+  // study walls, which is why the lobby is wider than the study.
+  between(true, right(bedroom), lobby.x, joint, bottom(lobby) + 0.06, high, [
     door(4.8, 0.96, -1),
+  ]),
+  between(true, right(bedroom), study.x, bottom(lobby) + 0.06, D - timberWall, high, [
     door(8.19, 0.94, -1),
   ]),
-  wall(true, 7.23, joint, D - 0.24, high, [door(4.82, 1.14), door(7.8, 0.97)]),
-  wall(false, 5.6, 4.27, 7.23, high, [door(5.64, 0.94)]),
+  between(true, right(lobby), living.x, joint, bottom(lobby) + 0.06, high, [
+    door(4.82, 1.14),
+  ]),
+  between(true, right(study), living.x, bottom(lobby) + 0.06, D - timberWall, high, [
+    door(7.8, 0.97),
+  ]),
+  between(false, bottom(lobby), study.z, right(bedroom), living.x, high, [
+    door(5.64, 0.94),
+  ]),
 ];
 export function footprint(a: Wall, b: number, e: number): Rect {
   return a.v
     ? { x: a.p - a.t / 2, z: b, w: a.t, d: e - b }
     : { x: b, z: a.p - a.t / 2, w: e - b, d: a.t };
 }
-// Half thicknesses of outside walls and partitions.
-export const outerHalf = 0.12,
-  innerHalf = 0.065;
-// Room rectangles follow wall centre lines. This gives the clear space
-// between wall faces, as measured inside the room.
-export function clear(r: Rect): Rect {
-  const half = (c: number, edge: number) =>
-    Math.abs(c - edge) < 0.01 ? outerHalf : innerHalf;
-  const left = half(r.x, outerHalf),
-    top = half(r.z, outerHalf),
-    right = half(r.x + r.w, W - outerHalf),
-    bottom = half(r.z + r.d, D - outerHalf);
-  return {
-    x: r.x + left,
-    z: r.z + top,
-    w: r.w - left - right,
-    d: r.d - top - bottom,
+// Extends a clear room rectangle to the centre lines of its walls, so floors of
+// neighbouring rooms meet under the walls and doorways have no gap.
+function grow(c: Rect): Rect {
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.001;
+  const across = (a: Wall, from: number, to: number) =>
+    a.start < to - 0.001 && a.end > from + 0.001;
+  const centre = (v: boolean, face: number, side: number, from: number, to: number) => {
+    const a = walls.find(
+      (a) => a.v === v && near(a.p + (side * a.t) / 2, face) && across(a, from, to),
+    );
+    if (!a) throw new Error("No wall at " + face);
+    return a.p;
   };
+  const x1 = centre(true, c.x, 1, c.z, c.z + c.d),
+    x2 = centre(true, c.x + c.w, -1, c.z, c.z + c.d),
+    z1 = centre(false, c.z, 1, c.x, c.x + c.w),
+    z2 = centre(false, c.z + c.d, -1, c.x, c.x + c.w);
+  return { x: x1, z: z1, w: x2 - x1, d: z2 - z1 };
 }
+type Room = Rect & {
+  name: string;
+  area: number;
+  clear: Rect;
+  eye: number[];
+  finish: string;
+};
+// Area is the survey value. It leaves out the floor under a stove, so in rooms
+// with a stove it is smaller than width × depth.
+const room = (
+  name: string,
+  area: number,
+  clear: Rect,
+  eye: number[],
+  finish = "oak",
+): Room => ({ name, area, clear, eye, finish, ...grow(clear) });
+export const rooms = [
+  room("Хол", 4.2, lobby, [5.74, 5.22, 5.9, 3.2]),
+  room("Вітальня-їдальня", 31.5, living, [8.13, 5.79, 11.31, 7.76]),
+  room("Кабінет", 10.5, study, [5.33, 6.12, 5.99, 8.9]),
+  room("Основна спальня", 21, bedroom, [3.18, 8.22, 1.77, 5.31]),
+  room("Гостьова спальня", 16.2, guest, [4.44, 2.99, 1.46, 1.61]),
+  room("Передпокій", 8.1, hall, [5.89, 3.48, 6.42, 0.49], "stone"),
+  room("Кухня", 11.8, kitchen, [10.6, 3.3, 7.6, 2.2], "stone"),
+  room("Санвузол", 6.1, bath, [11.76, 3.1, 12.34, 0.52], "tile"),
+];
+export const area = rooms.reduce((n, r) => n + r.area, 0).toFixed(1);
+// Heating stoves from the survey, drawn as squares with a diagonal. Each sits
+// against a wall, and its size matches the floor area the survey leaves out.
+// The kitchen stove has a low cooking range and a tall heating part at the wall.
+// face points from the stove into the room, where its fire door is.
+export type Stove = Rect & { h: number; face: number[]; range?: boolean };
+export const stoves: Stove[] = [
+  { x: right(bedroom) - 0.85, z: 6.3, w: 0.85, d: 0.95, h: 2.05, face: [-1, 0] },
+  { x: right(study) - 0.7, z: study.z + 0.15, w: 0.7, d: 0.92, h: 2.05, face: [-1, 0] },
+  { x: living.x, z: study.z + 0.15, w: 0.55, d: 0.73, h: 2.05, face: [1, 0] },
+  { x: kitchen.x, z: bottom(kitchen) - 0.4, w: 1.1, d: 0.4, h: 1.95, face: [0, -1] },
+  {
+    x: kitchen.x + 0.5,
+    z: bottom(kitchen) - 1.3,
+    w: 0.8,
+    d: 0.9,
+    h: 0.82,
+    face: [0, -1],
+    range: true,
+  },
+];
+// Chimneys above the stoves. The study and living room stoves share one.
+export const chimneys = [
+  [right(bedroom) - 0.42, 6.78],
+  [living.x - 0.08, study.z + 0.5],
+  // Kept clear of the higher roof's overhang.
+  [kitchen.x + 0.55, bottom(kitchen) - 0.6],
+];
 export const solids = walls.flatMap((a) => {
   const result: Rect[] = [];
   let start = a.start;
@@ -234,11 +287,11 @@ const item = (
   style = 0,
 ): Item => ({ kind, x, z, w, d, turn, style });
 export const furniture: Item[] = [
-  item("rug", 1.85, 5.98, 2.93, 3.13),
+  item("rug", 1.85, 5.98, 2.7, 3.13),
   item("bed", 1.85, 5.23, 1.86, 2.19),
   item("side", 0.62, 4.42, 0.52, 0.46),
   item("side", 3.09, 4.42, 0.52, 0.46),
-  item("wardrobe", 3.89, 6.49, 2.06, 0.58, -1),
+  item("wardrobe", 3.78, 5.785, 1, 0.58, -1),
   item("bench", 2.19, 9.16, 1.42, 0.47, 2),
   item("plant", 0.79, 9.11, 0.65, 0.65),
   item("chair", 3.39, 9.02, 0.85, 0.85, 2.32),
@@ -246,23 +299,22 @@ export const furniture: Item[] = [
   item("bed", 1.4, 1.87, 1.64, 2.12, 1, 1),
   item("side", 0.59, 0.7, 0.49, 0.44),
   item("side", 0.59, 3.04, 0.49, 0.44),
-  item("wardrobe", 3.22, 3.6, 2.23, 0.56, 2),
+  item("wardrobe", 3.22, 3.52, 2.23, 0.56, 2),
   item("plant", 4.48, 0.73, 0.64, 0.64),
   item("bench", 5.33, 3.11, 1.13, 0.38, 1),
-  item("wardrobe", 6.99, 0.83, 1.08, 0.58, -1),
+  item("wardrobe", 6.96, 0.83, 1.08, 0.58, -1),
   item("plant", 6.88, 3.47, 0.59, 0.59),
-  item("kitchen", 9.34, 0.57, 3.46, 0.64),
-  item("fridge", 10.76, 1.27, 0.68, 0.66, -1),
-  item("island", 9.31, 2.36, 1.74, 0.74),
-  item("seat", 8.87, 3.05, 0.43, 0.43, 2, 1),
-  item("seat", 9.74, 3.05, 0.43, 0.43, 2, 1),
-  item("tub", 12.1, 0.72, 1.65, 0.88),
-  item("basin", 12.65, 2.19, 1.06, 0.54, -1),
-  item("wc", 12.56, 3.32, 0.48, 0.72, -1),
+  item("kitchen", 9.25, 0.6, 3.4, 0.64),
+  item("fridge", 10.69, 1.27, 0.68, 0.66, -1),
+  item("island", 9.55, 2.36, 1.5, 0.74),
+  item("seat", 9.15, 3.05, 0.43, 0.43, 2, 1),
+  item("seat", 9.95, 3.05, 0.43, 0.43, 2, 1),
+  item("tub", 12.045, 0.73, 1.65, 0.88),
+  item("basin", 12.64, 2.19, 1.06, 0.54, -1),
+  item("wc", 12.55, 3.32, 0.48, 0.72, -1),
   item("rug", 5.73, 7.89, 1.85, 2.45, 0, 1),
   item("desk", 5.8, 9.22, 1.9, 0.69, 2),
   item("seat", 5.8, 8.47, 0.55, 0.53),
-  item("shelf", 6.96, 6.41, 1.39, 0.36, -1),
   item("plant", 4.67, 9.17, 0.49, 0.49),
   item("bench", 4.65, 6.45, 1.41, 0.55, 1),
   item("rug", 10.26, 7.79, 4.15, 3.05),
@@ -270,8 +322,6 @@ export const furniture: Item[] = [
   item("coffee", 10.31, 7.93, 1.27, 0.85),
   item("chair", 9.18, 8.89, 0.94, 0.95, 1.72, 1),
   item("chair", 9.01, 6.85, 0.9, 0.88, 0.8, 1),
-  item("console", 7.57, 6.12, 1.94, 0.44, 1),
-  item("stove", 7.76, 8.99, 0.77, 0.76, 1),
   item("table", 10.44, 5.17, 2.23, 0.93),
   ...[-0.77, 0, 0.77].flatMap((dx) => [
     item("seat", 10.44 + dx, 4.43, 0.48, 0.46),
@@ -289,11 +339,13 @@ export const bounds = (f: Item): Rect => {
   return { x: f.x - w / 2, z: f.z - d / 2, w, d };
 };
 const obstacles = furniture.filter((f) => f.kind !== "rug").map(bounds);
+// Stoves are part of the house, so they block movement with furniture hidden too.
+const fixed = [...solids, ...stoves];
 export function blocked(x: number, z: number, furnished: boolean) {
   const hit = (r: Rect) =>
     Math.hypot(
       x - Math.max(r.x, Math.min(x, r.x + r.w)),
       z - Math.max(r.z, Math.min(z, r.z + r.d)),
     ) < 0.165;
-  return solids.some(hit) || (furnished && obstacles.some(hit));
+  return fixed.some(hit) || (furnished && obstacles.some(hit));
 }

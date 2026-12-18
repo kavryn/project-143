@@ -57,16 +57,28 @@ const directions: [string, LucideIcon, string][] = [
   ["s", MoveDown, "Крок назад"],
   ["d", MoveRight, "Крок праворуч"],
 ];
+// The walk starts in the master bedroom.
+const bedroom = Math.max(
+  0,
+  rooms.findIndex((r) => r.name === "Основна спальня"),
+);
+// The open page is kept in the URL hash (#plan, #model, #exterior, #walk),
+// so a reload opens the same page.
+const fromHash = (): Mode | null => {
+  const id = window.location.hash.slice(1);
+  return modes.some(([m]) => m === id) ? (id as Mode) : null;
+};
+const initial = fromHash() ?? "model";
 const start: Settings = {
-  mode: "model",
+  mode: initial,
   furniture: true,
   walls: true,
-  roof: false,
+  roof: initial === "exterior" || initial === "walk",
   section: false,
   time: 14,
   level: false,
   pan: false,
-  room: 1,
+  room: bedroom,
 };
 const ts = (v: number) =>
   String(Math.floor(v)).padStart(2, "0") +
@@ -113,7 +125,7 @@ function App() {
     marker = useRef<SVGGElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
     picker = useRef<HTMLDivElement>(null);
-  const [location, setLocation] = useState(1);
+  const [location, setLocation] = useState(bedroom);
   const walk = s.mode === "walk",
     plan = s.mode === "plan",
     model = s.mode === "model",
@@ -183,6 +195,19 @@ function App() {
     };
   }, []);
   useEffect(() => view.current?.update(s), [s]);
+  useEffect(() => {
+    if (window.location.hash !== "#" + s.mode)
+      history.replaceState(null, "", "#" + s.mode);
+  }, [s.mode]);
+  useEffect(() => {
+    // A hash typed or pasted into the address bar switches the page.
+    const change = () => {
+      const m = fromHash();
+      if (m) mode(m);
+    };
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  });
   async function fullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();

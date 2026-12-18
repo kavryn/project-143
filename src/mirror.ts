@@ -27,23 +27,51 @@ void main() {
   c = c * vec3(0.93, 0.96, 0.95) + 0.05 * smoothstep(0.55, 1.0, p.y - 0.3 * p.x);
   gl_FragColor = vec4(c, 1.0);
 }`;
-// Rounded rectangle centred on the origin, in the XY plane.
-export function rounded(w: number, h: number, r: number) {
+// Rounded rectangle centred on the origin, in the XY plane. With flat set the
+// top corners are square, for a mirror cut through by the wall section.
+export function rounded(w: number, h: number, r: number, flat = false) {
   const s = new T.Shape(),
     x = w / 2,
     y = h / 2;
   s.moveTo(-x + r, -y);
   s.lineTo(x - r, -y);
   s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
-  s.lineTo(x, y - r);
-  s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
-  s.lineTo(-x + r, y);
-  s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+  if (flat) {
+    s.lineTo(x, y);
+    s.lineTo(-x, y);
+  } else {
+    s.lineTo(x, y - r);
+    s.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+    s.lineTo(-x + r, y);
+    s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+  }
   s.lineTo(-x, -y + r);
   s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
   return s;
 }
-export function mirror(w: number, h: number, r: number) {
+// The frame of a mirror cut through at its top: a U of width rim around the
+// sides and the rounded bottom, open where the section cuts it.
+export function cutFrame(w: number, h: number, r: number, rim: number) {
+  const s = new T.Shape(),
+    x = w / 2,
+    y = h / 2,
+    i = r - rim;
+  s.moveTo(-x, y);
+  s.lineTo(-x, -y + r);
+  s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+  s.lineTo(x - r, -y);
+  s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x, y);
+  s.lineTo(x - rim, y);
+  s.lineTo(x - rim, -y + r);
+  s.absarc(x - r, -y + r, i, 0, -Math.PI / 2, true);
+  s.lineTo(-x + r, -y + rim);
+  s.absarc(-x + r, -y + r, i, -Math.PI / 2, -Math.PI, true);
+  s.lineTo(-x + rim, y);
+  s.lineTo(-x, y);
+  return s;
+}
+export function mirror(w: number, h: number, r: number, flat = false) {
   const target = new T.WebGLRenderTarget(1, 1, {
     minFilter: T.LinearFilter,
     magFilter: T.LinearFilter,
@@ -56,7 +84,7 @@ export function mirror(w: number, h: number, r: number) {
     size: { value: new T.Vector2(w, h) },
   };
   const m = new T.Mesh(
-    new T.ShapeBufferGeometry(rounded(w, h, r), 16),
+    new T.ShapeBufferGeometry(rounded(w, h, r, flat), 16),
     new T.ShaderMaterial({ uniforms, vertexShader, fragmentShader }),
   );
   m.castShadow = m.receiveShadow = false;

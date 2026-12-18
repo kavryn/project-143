@@ -11,6 +11,8 @@ export const W = 13.2,
 const blockWall = 0.28,
   timberWall = 0.2;
 export type Mode = "plan" | "model" | "exterior" | "walk";
+// Height of the optional section cut through walls, stoves and the mirror.
+export const sectionHeight = 1.2;
 export type Settings = {
   mode: Mode;
   walls: boolean;

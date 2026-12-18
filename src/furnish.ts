@@ -1,8 +1,8 @@
 import { box, group, cyl, oval, shadow, pi, plant, stem, mesh } from "./shapes";
-import { mirror, rounded } from "./mirror";
+import { mirror, rounded, cutFrame } from "./mirror";
 import { random } from "./materials";
 const T = THREE;
-import type { Item } from "./model";
+import { sectionHeight, type Item } from "./model";
 export function furnish(parent: any, f: Item, cut: boolean) {
   const { w, d, style: s } = f,
     g = group(parent, f.x, 0, f.z, (f.turn * pi) / 2);
@@ -234,16 +234,32 @@ export function furnish(parent: any, f: Item, cut: boolean) {
     case "mirror": {
       // A full-length wall mirror, 1.90 m tall from 0.25 m above the floor,
       // with rounded corners, a slim brass frame and a warm light behind it.
-      if (cut) break;
-      const h = 1.9,
+      // The wall section cuts it at the wall's cut height, leaving its lower
+      // part with a flat top and the frame open there.
+      const bottom = 0.25,
+        top = cut ? sectionHeight : bottom + 1.9,
+        h = top - bottom,
         r = 0.3,
-        y = 0.25 + h / 2,
+        y = bottom + h / 2,
         back = -d / 2,
         rim = 0.028;
-      const halo = rounded(w + 0.08, h + 0.08, r + 0.04);
-      mesh(g, new T.ShapeBufferGeometry(halo, 16), "glow", 0, y, back + 0.003);
-      const ring = rounded(w, h, r);
-      ring.holes.push(rounded(w - 2 * rim, h - 2 * rim, r - rim));
+      // The glow reaches 4 cm past the frame, except above a cut.
+      const glow = cut ? h + 0.04 : h + 0.08,
+        halo = rounded(w + 0.08, glow, r + 0.04, cut);
+      mesh(
+        g,
+        new T.ShapeBufferGeometry(halo, 16),
+        "glow",
+        0,
+        cut ? top - glow / 2 : y,
+        back + 0.003,
+      );
+      let ring;
+      if (cut) ring = cutFrame(w, h, r, rim);
+      else {
+        ring = rounded(w, h, r);
+        ring.holes.push(rounded(w - 2 * rim, h - 2 * rim, r - rim));
+      }
       mesh(
         g,
         new T.ExtrudeBufferGeometry(ring, {
@@ -256,10 +272,12 @@ export function furnish(parent: any, f: Item, cut: boolean) {
         y,
         back + 0.008,
       );
-      b("darkwood", 0, y, back + 0.016, w - 0.04, h - 0.04, 0.012, r - 0.02);
-      const inner = (v: number) => v - 2 * rim + 0.004;
-      const glass = mirror(inner(w), inner(h), r - rim + 0.002);
-      glass.position.set(0, y, back + 0.028);
+      const board = cut ? h - 0.02 : h - 0.04;
+      b("darkwood", 0, cut ? y - 0.01 : y, back + 0.016, w - 0.04, board, 0.012, r - 0.02);
+      const inner = (v: number) => v - 2 * rim + 0.004,
+        glassH = cut ? h - rim + 0.002 : inner(h);
+      const glass = mirror(inner(w), glassH, r - rim + 0.002, cut);
+      glass.position.set(0, cut ? top - glassH / 2 : y, back + 0.028);
       g.add(glass);
       break;
     }

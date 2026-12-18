@@ -504,6 +504,23 @@ export const Plan = forwardRef<
           furniture
             .filter((f) => f.kind !== "rug" && !unsized.includes(f.kind))
             .map((f, i) => <Size key={i} f={f} />)}
+        {/* Stoves are part of the house, but their sizes go with the rest. */}
+        {furn &&
+          sizes &&
+          stoves.map((v, i) => (
+            <Size
+              key={"s" + i}
+              f={{
+                kind: "stove",
+                x: v.x + v.w / 2,
+                z: v.z + v.d / 2,
+                w: v.w,
+                d: v.d,
+                turn: 0,
+                style: 0,
+              }}
+            />
+          ))}
         <text
           x="6.13"
           y="-1.799"

@@ -11,6 +11,7 @@ import {
   furniture,
   stoves,
   chimneys,
+  sectionHeight,
   type Wall,
   type Stove,
   type Rect,
@@ -30,8 +31,6 @@ import {
 import { furnish } from "./furnish";
 import { random } from "./materials";
 const T = THREE;
-// Height of the optional section cut through walls and stoves.
-const sectionHeight = 1.2;
 function buildWall(parent: any, a: Wall, cut: boolean) {
   const g = group(parent, a.v ? a.p : 0, 0, a.v ? 0 : a.p, a.v ? -pi / 2 : 0);
   // Walls near the origin are the entrance and left facades.

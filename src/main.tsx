@@ -31,6 +31,7 @@ import {
   MapPin,
   RotateCcw,
   Scissors,
+  Ruler,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -115,7 +116,8 @@ function App() {
     [menu, show] = useState(false),
     [fs, setFs] = useState(false),
     [fail, setFail] = useState(false),
-    [inner, setInner] = useState(false);
+    [inner, setInner] = useState(false),
+    [sizes, setSizes] = useState(false);
   const element = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     svg = useRef<SVGSVGElement>(null),
@@ -300,7 +302,13 @@ function App() {
             style={{ display: plan ? "none" : "block" }}
             aria-label="Інтерактивна 3D-модель будинку"
           />
-          <Plan ref={svg} show={plan} furn={s.furniture} inner={inner} />
+          <Plan
+            ref={svg}
+            show={plan}
+            furn={s.furniture}
+            inner={inner}
+            sizes={sizes}
+          />
         </div>
         <section className="info">
           {!walk && (
@@ -513,6 +521,20 @@ function App() {
                 on={s.furniture}
                 action={() => patch({ furniture: !s.furniture })}
               />
+              {plan && (
+                <Toggle
+                  text="Габарити"
+                  object="габарити меблів, см"
+                  icon={Ruler}
+                  on={sizes && s.furniture}
+                  action={() => {
+                    // Sizes are drawn on the furniture, so they bring it back.
+                    const on = !(sizes && s.furniture);
+                    setSizes(on);
+                    if (on) patch({ furniture: true });
+                  }}
+                />
+              )}
             </div>
             {!plan ? (
               <label className="time">

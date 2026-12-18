@@ -9,6 +9,7 @@ import {
   furniture,
   joint,
   stoves,
+  bounds,
   type Item,
   type Rect,
 } from "./model";
@@ -113,6 +114,144 @@ function Symbol({ f }: { f: Item }) {
     </g>
   );
 }
+// Furniture sizes in centimetres, drawn like the wall dimensions: a line with
+// oblique ticks at the piece's edges and the figure beside it. Width runs along
+// the front edge and depth along the right side, both just inside the outline
+// so they stay clear of walls and neighbouring pieces. A piece too thin for
+// that, like the mirror, gets its width only, on a line in front of it. Plants
+// and the TV over the chest of drawers have none.
+const unsized = ["plant", "tv"];
+const thin = 0.2;
+// Furniture standing on rugs, which would hide a rug's dimension lines.
+const standing = furniture.filter((f) => f.kind !== "rug").map(bounds);
+// Room name labels, as drawn below at their tallest, also hide a rug's figure.
+const labels: Rect[] = rooms.map((r, i) => {
+  const w = Math.max(1.3, r.name.length * 0.138 + 0.26),
+    z = r.z + r.d / 2 + (i === 1 ? 0.403 : 0);
+  return { x: r.x + r.w / 2 - w / 2, z: z - 0.5, w, d: 1 };
+});
+const inside = (rs: Rect[], x: number, z: number) =>
+  rs.some((r) => x > r.x && x < r.x + r.w && z > r.z && z < r.z + r.d);
+function Size({ f }: { f: Item }) {
+  const { x, z, w, d, turn } = f,
+    inset = Math.min(0.09, w / 5, d / 5),
+    a = (-turn * Math.PI) / 2;
+  // How much of a line, given in the piece's own frame, lies under furniture.
+  const place = (u: number, v: number) => [
+    x + u * Math.cos(a) - v * Math.sin(a),
+    z + u * Math.sin(a) + v * Math.cos(a),
+  ];
+  const covered = (u1: number, v1: number, u2: number, v2: number) => {
+    let n = 0;
+    for (let i = 0; i <= 20; i++) {
+      const u = u1 + ((u2 - u1) * i) / 20,
+        v = v1 + ((v2 - v1) * i) / 20,
+        px = x + u * Math.cos(a) - v * Math.sin(a),
+        pz = z + u * Math.sin(a) + v * Math.cos(a);
+      if (inside(standing, px, pz)) n++;
+    }
+    return n;
+  };
+  // A rug's lines take whichever opposite edge furniture covers less.
+  const rug = f.kind === "rug",
+    front =
+      rug &&
+      covered(-w / 2, -(d / 2 - inset), w / 2, -(d / 2 - inset)) <
+        covered(-w / 2, d / 2 - inset, w / 2, d / 2 - inset)
+        ? -1
+        : 1,
+    right =
+      rug &&
+      covered(-(w / 2 - inset), -d / 2, -(w / 2 - inset), d / 2) <
+        covered(w / 2 - inset, -d / 2, w / 2 - inset, d / 2)
+        ? -1
+        : 1;
+  // The figure sits on the inner side of the line. It turns half a revolution
+  // when the line would leave it upside down on the turned drawing, and reads
+  // from the bottom up when the line is vertical there.
+  // A rug's figure moves along its line, as little as it can, to the nearest
+  // spot clear of furniture and room labels. Other figures stay centred.
+  const shift = (length: number, v: number, angle: number) => {
+    if (!rug) return 0;
+    for (let k = 0; k <= length / 2 - 0.3; k += 0.05)
+      for (const t of [k, -k]) {
+        const [px, pz] = angle ? place(v, -t) : place(t, v);
+        if (!inside(standing, px, pz) && !inside(labels, px, pz)) return t;
+      }
+    return 0;
+  };
+  // side is where the figure goes: -1 towards the middle of the piece, 1 away.
+  const line = (
+    length: number,
+    along: number,
+    angle: number,
+    key: string,
+    side = -1,
+  ) => {
+    const text = String(Math.round(length * 100)),
+      // Small pieces get small figures, so width and depth clear each other
+      // in the corner where their lines meet.
+      size = Math.max(
+        0.06,
+        Math.min(0.12, length * 0.17, (length - 0.12) / (text.length * 0.6)),
+      ),
+      view = (((180 - turn * 90 + angle) % 360) + 540) % 360 - 180,
+      flip = view >= 90 || view < -90,
+      gap = size * 0.62,
+      tick = 0.05;
+    return (
+      <g key={key} transform={`rotate(${angle}) translate(0 ${along})`}>
+        <path
+          d={`M${-length / 2} 0H${length / 2}` +
+            [-1, 1]
+              .map(
+                (i) =>
+                  `M${(i * length) / 2} ${-tick}v${2 * tick}` +
+                  `m${-tick * 0.6} ${-tick * 0.4}l${tick * 1.2} ${-tick * 1.2}`,
+              )
+              .join("")}
+          stroke="#55736a"
+          strokeWidth=".011"
+          fill="none"
+        />
+        <g
+          transform={`translate(${shift(length, along + side * gap, angle)} ${side * gap}) rotate(${flip ? 180 : 0})`}
+        >
+          <rect
+            x={-text.length * size * 0.31 - 0.02}
+            y={-size * 0.55}
+            width={text.length * size * 0.62 + 0.04}
+            height={size * 1.1}
+            rx=".02"
+            fill="#fffefb"
+            opacity=".9"
+          />
+          <text
+            fontSize={size}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="#305e51"
+            fontWeight="600"
+          >
+            {text}
+          </text>
+        </g>
+      </g>
+    );
+  };
+  return (
+    <g transform={`translate(${x} ${z}) rotate(${-turn * 90})`}>
+      {d < thin ? (
+        line(w, d / 2 + 0.1, 0, "w", 1)
+      ) : (
+        <>
+          {line(w, front * (d / 2 - inset), 0, "w", -front)}
+          {line(d, right * (w / 2 - inset), -90, "d", -right)}
+        </>
+      )}
+    </g>
+  );
+}
 // The drawing turns half a revolution about the viewBox centre so the
 // entrance is at the bottom. Labels turn back about their centres to stay upright.
 const turn = "rotate(180 6.725 4.785)";
@@ -195,9 +334,9 @@ const innerChains: Chain[] = [
 ];
 export const Plan = forwardRef<
   SVGSVGElement,
-  { show: boolean; furn: boolean; inner: boolean }
+  { show: boolean; furn: boolean; inner: boolean; sizes: boolean }
 >(
-  ({ show, furn, inner }, ref) => (
+  ({ show, furn, inner, sizes }, ref) => (
     <svg
       ref={ref}
       style={{ display: show ? "block" : "none" }}
@@ -236,7 +375,14 @@ export const Plan = forwardRef<
           stroke="#343d38"
           strokeWidth=".024"
         />
-        {furn && furniture.map((f, i) => <Symbol key={i} f={f} />)}
+        {/* A rug's sizes go under the furniture standing on it. */}
+        {furn &&
+          furniture.map((f, i) => (
+            <g key={i}>
+              <Symbol f={f} />
+              {sizes && f.kind === "rug" && <Size f={f} />}
+            </g>
+          ))}
         {walls.map((a, i) => {
           const cuts = [
             a.start,
@@ -355,6 +501,11 @@ export const Plan = forwardRef<
         {(inner ? innerChains : outerChains).map((c, i) => (
           <g key={(inner ? "i" : "o") + i}>{dim(...c)}</g>
         ))}
+        {furn &&
+          sizes &&
+          furniture
+            .filter((f) => f.kind !== "rug" && !unsized.includes(f.kind))
+            .map((f, i) => <Size key={i} f={f} />)}
         <text
           x="6.13"
           y="-1.799"

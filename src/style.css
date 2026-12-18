@@ -774,6 +774,12 @@ p {
   .walk .switches {
     width: auto;
   }
+  /* The plan's two switches share the bar with the dimension segments, so
+     the switches lose their icons and the segments their label. */
+  .plan .toggle svg,
+  .plan .units span {
+    display: none;
+  }
   .plan .units,
   .walk .time {
     border-top: none;
@@ -840,10 +846,26 @@ p {
     gap: 4px;
     max-width: 205px;
   }
+  .plan .toggle {
+    gap: 4px;
+    padding: 0 3px;
+  }
+  .plan .segments button {
+    padding: 0 6px;
+  }
+  .plan .units {
+    margin-left: 4px;
+    padding-right: 0;
+  }
 }
 @media (max-width: 365px) {
   .walk .mini {
     width: 82px;
+  }
+  .plan .toggle,
+  .plan .segments button {
+    font-size: 11px;
+    letter-spacing: -0.3px;
   }
   .toggle svg {
     display: none;
